@@ -23,7 +23,9 @@ const PAIRS = [
   ["text", "selected-bg"], ["primary", "selected-bg"],
   // Visual identity (0.13.0): text placed directly on the page background and on table headers.
   ...["page-top", "page-bottom"].flatMap(bg => ["text", "muted", "primary", "emergency-text", "high-fg", "star-text"].map(fg => [fg, bg])),
-  ["text", "table-head"], ["muted", "table-head"], ["primary", "table-head"]
+  ["text", "table-head"], ["muted", "table-head"], ["primary", "table-head"],
+  // Brand (0.14.0): wordmark on the header, links and selected states on cards.
+  ["wm-gi", "header-bg"], ["wm-toolkit", "header-bg"], ["primary", "surface"], ["text", "surface"], ["emergency-text", "surface"]
 ];
 
 test("dark theme overrides every colour variable, and the device-following theme matches it", () => {

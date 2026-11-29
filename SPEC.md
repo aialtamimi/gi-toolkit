@@ -111,6 +111,8 @@ Build a static, offline-capable web app (PWA) named **GI Toolkit**, in plain HTM
 /.nojekyll
 /css/app.css
 /js/app.js                router, home, search, favorites, settings
+/js/menu.js               slide-in menu (B1.6)
+/fonts/                   wordmark font (Plus Jakarta Sans subset, SIL OFL) and its licence
 /js/engine.js             renders any calculator from its definition
 /js/units.js              unit conversion helpers
 /js/calculators/<category>/<id>.js   one file per calculator
@@ -169,6 +171,9 @@ Exact equivalents: a converted value is rounded to 12 significant digits before 
 
 | Screen | Content |
 | --- | --- |
+| Header (all pages) | White (deep indigo in dark mode), no coloured bar. Left: wordmark "GI TOOLKIT" in capitals, "GI" deep indigo #1E1B4B extra bold and "TOOLKIT" indigo #4F46E5 semibold (dark mode: white and #A5B4FC), about 29 px on the home screen and 20 px on inner pages, no underline; tapping it goes Home. Right: a three-line menu button (44 px tap target). Inner pages: under the header, "‹ Back" and the page title in large text (emergency titles in red) |
+| Menu | Slides in from the right: Home; categories (GI bleeding, Liver, Pancreas and biliary, IBD, Motility, Endoscopy classifications); Emergencies (red); Favorites; Recent; Share the app (native share sheet with the app link; copies the link where sharing is not available); Light / Dark / System; About (version and "Designed by Dr. Abdulaziz Altamimi"). Closes with X, a tap outside or Escape; modal dialog with a focus trap and aria labels |
+| Favorites, Recent | Lists of saved and recently opened items (also shown on the home screen) |
 | Home | Original GI tract line art behind the content (B1.8); search bar matching names, aliases and tags; category tiles in this order (GI bleeding, Liver, Pancreas and biliary, IBD, Motility, Endoscopy classifications, Emergencies); each calculator and card appears in exactly one category; in a category, calculators come first (in SPEC order), then cards (in SPEC order); Favorites (star); Recent (last 10) |
 | Calculator | Inputs; sticky result card that updates live; band label plus color (green low, amber intermediate, red high; text label always shown, never color alone); interpretation; action; points breakdown; references; "Copy result" (one line, e.g. "GBS 7, not low risk", no identifiers) |
 | Classification card | Title, table, one-line clinical use, reference |
@@ -178,8 +183,8 @@ Exact equivalents: a converted value is rounded to 12 significant digits before 
 
 ### B1.7 PWA and iPhone details
 
-- `manifest.webmanifest`: name "GI Toolkit", short\_name "GI Toolkit", `display: standalone`, `start_url: "./"`, `scope: "./"`, theme color #0b5563, background color #f2f8f9 (the light page tint), icons 192 and 512 plus maskable.
-- App icon: dark teal (#0b5563) rounded-square background with a simplified white gut mark (esophagus, stomach and colon outline) in the same line-art style as the home screen art, readable at 60 px. Files: icon-192 and icon-512 (rounded square), icon-maskable-512 (full-bleed background, mark inside the 80% safe zone), apple-touch-icon 180 (full-bleed background, no transparency).
+- `manifest.webmanifest`: name "GI Toolkit", short\_name "GI Toolkit", `display: standalone`, `start_url: "./"`, `scope: "./"`, theme color #ffffff (status bar white; deep indigo #1E1B4B in dark mode through the theme-color meta tags), background color #f5f4ff (the light page tint), icons 192 and 512 plus maskable.
+- App icon: deep indigo (#1E1B4B) rounded-square background with a simplified white gut mark (esophagus, stomach and colon outline) in the same line-art style as the home screen art and a small violet (#A78BFA) accent dot, readable at 60 px. Files: icon-192 and icon-512 (rounded square), icon-maskable-512 (full-bleed background, mark inside the 80% safe zone), apple-touch-icon 180 (full-bleed background, no transparency).
 - In `index.html`: `apple-touch-icon` (180x180), `apple-mobile-web-app-capable`, `apple-mobile-web-app-title`, `viewport-fit=cover`, and safe-area padding for the iPhone notch.
 - Service worker caches every app file on install (cache-first). The cache name includes the version; when a new version is found, show "Update available, tap to refresh".
 
@@ -187,8 +192,9 @@ Exact equivalents: a converted value is rounded to 12 significant digits before 
 
 Clean clinical look, system font, high contrast. Visual identity (0.13.0):
 
-- Home screen only: one original SVG of the GI tract as clean line art (img/gi-tract.svg): stroke only, no fill, smooth continuous curves, round line caps, one colour (theme teal; light strokes in dark mode). Anterior view (patient's right = viewer's left): esophagus in the midline; J-shaped stomach under the left hemidiaphragm (viewer's right); duodenal C-loop; small bowel loops in the centre; cecum and appendix lower viewer's left; ascending, transverse and descending colon framing the small bowel; sigmoid to rectum in the midline; faint liver outline upper viewer's left. Centred and fixed behind the home screen content at 7% opacity in light mode and 9% in dark mode; tiles, search box and lists stay solid on top. Under 30 KB; precached.
-- Other pages, "white with colour": in light mode the page background is a very light teal tint (#f2f8f9) fading to white towards the bottom; cards, inputs and tables are white with a subtle border and soft shadow; the header stays dark teal (#0b5563). In dark mode the page is a deep teal-tinted dark (#0d171a) and cards are slightly lighter.
+- Home screen only: one original SVG of the GI tract as clean line art (img/gi-tract.svg): stroke only, no fill, smooth continuous curves, round line caps, one colour (indigo; light indigo strokes in dark mode). Anterior view (patient's right = viewer's left): esophagus in the midline; J-shaped stomach under the left hemidiaphragm (viewer's right); duodenal C-loop; small bowel loops in the centre; cecum and appendix lower viewer's left; ascending, transverse and descending colon framing the small bowel; sigmoid to rectum in the midline; faint liver outline upper viewer's left. Centred and fixed behind the home screen content at 7% opacity in light mode and 9% in dark mode; tiles, search box and lists stay solid on top. Under 30 KB; precached.
+- Brand colours (0.14.0): deep indigo #1E1B4B, primary indigo #4F46E5, accent violet #A78BFA (decorative only, never text or focus rings, because its contrast on white is too low). Light mode: page background a very light indigo tint (#f5f4ff) fading to white; cards white with a light indigo border (#e0e7ff) and soft shadow; buttons, links, selected states and focus rings indigo #4F46E5. Dark mode: deep indigo-black page (#0e0c1f), cards slightly lighter, indigo elements in light indigo (#A5B4FC) for contrast.
+- Wordmark font: Plus Jakarta Sans (SIL Open Font License), self-hosted and subset to the letters of "GI TOOLKIT" (under 40 KB; licence in fonts/OFL.txt); body text stays the system font.
 - Risk colours (green, amber, red, neutral) and the emergency red are unchanged. Every text and background pair meets WCAG AA (4.5:1), including text over the faint line art; tests/theme.test.js and tests/visual_identity.test.js check this.
 
 Drug classes are written in full with the abbreviation in brackets at first use on each page, for example "proton pump inhibitor (PPI)"; later uses on the same page may use the abbreviation. One column on phones; two columns from 768 px. Numeric inputs use `inputmode="decimal"`. Results never round silently: show the rounding rule used.
