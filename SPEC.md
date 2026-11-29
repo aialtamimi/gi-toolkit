@@ -120,6 +120,10 @@ Build a static, offline-capable web app (PWA) named **GI Toolkit**, in plain HTM
 /content/cards/<id>.js    classification reference cards (B6)
 /content/emergencies/<id>.js         emergency pages (B7)
 /img/gi-tract.svg         home screen line art (B1.8)
+/img/photos/<set>/<key>.webp   classification photos and figures (B11)
+/img/diagrams/<id>.svg    original classification diagrams (B11)
+/content/images.js        image list for B11
+/js/gallery.js            thumbnails, selected figure, gallery and viewer (B11)
 /icons/                   apple-touch-icon 180x180, 192, 512, maskable 512
 /tests/<id>.test.js
 /SPEC.md  /CLAUDE.md  /README.md  /CHANGELOG.md
@@ -2896,3 +2900,92 @@ Source: [Carrington EV et al. Neurogastroenterol Motil 2020 (PMID 31407463)](htt
 | 4 | 1 or more thresholds below the lower limit: rectal hypersensitivity | Major |
 
 Each finding is shown with its label in brackets, for example "Rectoanal areflexia (major)"; a part with no finding shows "Normal". Hyposensitivity and hypersensitivity findings are both shown if both apply. Band: "Major disorder" if any finding is major, otherwise "Minor disorder" if any is minor, otherwise "Inconclusive" if any is inconclusive, otherwise "No disorder of anorectal function".
+
+## Part B11: Classification images and diagrams
+
+Images help recognise the grade at the bedside. They never change a score, band or action.
+
+### B11.1 Rules
+
+- Endoscopic photos and figures were supplied by the clinical owner for this app (cropped one grade per image, WebP, at most 640 px wide). Diagrams are original drawings made for this app as SVG in one shared style: white rounded card, indigo headings, the same wall-layer, duct and organ colours, and the line "Schematic, not to scale." Diagram text matches the B6 and B10 tables.
+- Each set belongs to one calculator or card (column Item). Where a set has an input (Forrest class, Mayo endoscopy subscore, Rutgeerts score), each option shows a small thumbnail (56 x 42 px) and the selected option shows its image (up to 280 px wide) under the band with the caption. On a table card, tapping a row shows that row's image (matched on the first cell, column Key) under the Copy button.
+- Every item with a set shows a collapsible section above the references: "Endoscopic images", "Images", "Endoscopic image" or "Diagram", with the number of images when there is more than one. It is open on the item's own page and closed when the calculator or card is embedded in an emergency page (B7.0).
+- Tapping any image opens a full-screen viewer: caption, "n of N", previous and next buttons, swipe left or right, arrow keys, tap the image to zoom to full size and pan, close with X, Escape or a tap outside.
+- Every image has alt text (below); option thumbnails are decorative (empty alt) because the option label is next to them. Width and height are set to avoid layout shift. All files are precached for offline use. Each photo is under 60 KB and each diagram under 80 KB.
+
+### B11.2 Image list
+
+| Item | Key | File | Caption | Alt text |
+| --- | --- | --- | --- | --- |
+| forrest | Ia | img/photos/forrest/ia.webp | Forrest Ia: Active spurting | Endoscopic photo of a peptic ulcer with active arterial spurting (Forrest Ia). |
+| forrest | Ib | img/photos/forrest/ib.webp | Forrest Ib: Active oozing | Endoscopic photo of a peptic ulcer with active oozing of blood (Forrest Ib). |
+| forrest | IIa | img/photos/forrest/iia.webp | Forrest IIa: Non-bleeding visible vessel | Endoscopic photo of a peptic ulcer with a non-bleeding visible vessel (Forrest IIa). |
+| forrest | IIb | img/photos/forrest/iib.webp | Forrest IIb: Adherent clot | Endoscopic photo of a peptic ulcer with an adherent clot (Forrest IIb). |
+| forrest | IIc | img/photos/forrest/iic.webp | Forrest IIc: Flat pigmented spot | Endoscopic photo of a peptic ulcer with a flat pigmented spot (Forrest IIc). |
+| forrest | III | img/photos/forrest/iii.webp | Forrest III: Clean base | Endoscopic photo of a peptic ulcer with a clean base (Forrest III). |
+| mayo_uc | 0 | img/photos/mayo/0.webp | Mayo endoscopic score 0: Normal or inactive | Endoscopic photo of colonic mucosa, Mayo endoscopic score 0: normal or inactive disease. |
+| mayo_uc | 1 | img/photos/mayo/1.webp | Mayo endoscopic score 1: Mild | Endoscopic photo of colonic mucosa, Mayo endoscopic score 1: mild disease. |
+| mayo_uc | 2 | img/photos/mayo/2.webp | Mayo endoscopic score 2: Moderate | Endoscopic photo of colonic mucosa, Mayo endoscopic score 2: moderate disease. |
+| mayo_uc | 3 | img/photos/mayo/3.webp | Mayo endoscopic score 3: Severe | Endoscopic photo of colonic mucosa, Mayo endoscopic score 3: severe disease. |
+| rutgeerts | i0 | img/photos/rutgeerts/i0.webp | Rutgeerts i0 | Endoscopic photo of the neo-terminal ileum, Rutgeerts i0: no lesions. |
+| rutgeerts | i1 | img/photos/rutgeerts/i1.webp | Rutgeerts i1 | Endoscopic photo of the neo-terminal ileum, Rutgeerts i1. |
+| rutgeerts | i2a | img/photos/rutgeerts/i2a.webp | Rutgeerts i2a | Endoscopic photo of the ileocolonic anastomosis, Rutgeerts i2a. |
+| rutgeerts | i2b | img/photos/rutgeerts/i2b.webp | Rutgeerts i2b | Endoscopic photo of the neo-terminal ileum, Rutgeerts i2b. |
+| rutgeerts | i3 | img/photos/rutgeerts/i3.webp | Rutgeerts i3 | Endoscopic photo of the neo-terminal ileum, Rutgeerts i3. |
+| rutgeerts | i4 | img/photos/rutgeerts/i4.webp | Rutgeerts i4 | Endoscopic photo of the neo-terminal ileum, Rutgeerts i4. |
+| la_grade | A | img/photos/la/a.webp | LA grade A | Endoscopic photo of erosive esophagitis, Los Angeles grade A. |
+| la_grade | B | img/photos/la/b.webp | LA grade B | Endoscopic photo of erosive esophagitis, Los Angeles grade B. |
+| la_grade | C | img/photos/la/c.webp | LA grade C | Endoscopic photo of erosive esophagitis, Los Angeles grade C. |
+| la_grade | D | img/photos/la/d.webp | LA grade D | Endoscopic photo of erosive esophagitis, Los Angeles grade D. |
+| zargar | 0 | img/photos/zargar/0.webp | Zargar grade 0 | Endoscopic photo after caustic ingestion, Zargar grade 0. |
+| zargar | 1 | img/photos/zargar/1.webp | Zargar grade 1 | Endoscopic photo after caustic ingestion, Zargar grade 1. |
+| zargar | 2a | img/photos/zargar/2a.webp | Zargar grade 2a | Endoscopic photo after caustic ingestion, Zargar grade 2a. |
+| zargar | 2b | img/photos/zargar/2b.webp | Zargar grade 2b | Endoscopic photo after caustic ingestion, Zargar grade 2b. |
+| zargar | 3a | img/photos/zargar/3a.webp | Zargar grade 3a | Endoscopic photo after caustic ingestion, Zargar grade 3a. |
+| zargar | 3b | img/photos/zargar/3b.webp | Zargar grade 3b | Endoscopic photo after caustic ingestion, Zargar grade 3b. |
+| erefs | normal | img/photos/erefs/normal.webp | Normal esophagus | Endoscopic photo of a normal esophagus for comparison. |
+| erefs | edema | img/photos/erefs/edema.webp | Edema: present | Endoscopic photo of eosinophilic esophagitis with edema (loss of vascular markings). |
+| erefs | rings1 | img/photos/erefs/rings1.webp | Rings 1: mild | Endoscopic photo of eosinophilic esophagitis with mild rings. |
+| erefs | rings2 | img/photos/erefs/rings2.webp | Rings 2: moderate | Endoscopic photo of eosinophilic esophagitis with moderate rings. |
+| erefs | rings3 | img/photos/erefs/rings3.webp | Rings 3: severe | Endoscopic photo of eosinophilic esophagitis with severe rings. |
+| erefs | exudates1 | img/photos/erefs/exudates1.webp | Exudates 1: mild | Endoscopic photo of eosinophilic esophagitis with mild white exudates. |
+| erefs | exudates2 | img/photos/erefs/exudates2.webp | Exudates 2: severe | Endoscopic photo of eosinophilic esophagitis with severe white exudates. |
+| erefs | furrows1 | img/photos/erefs/furrows1.webp | Furrows 1: mild | Endoscopic photo of eosinophilic esophagitis with mild furrows. |
+| erefs | furrows2 | img/photos/erefs/furrows2.webp | Furrows 2: severe | Endoscopic photo of eosinophilic esophagitis with severe furrows. |
+| erefs | stricture | img/photos/erefs/stricture.webp | Stricture: present | Endoscopic photo of eosinophilic esophagitis with a stricture. |
+| hill | I | img/photos/hill/i.webp | Hill grade I | Retroflexed endoscopic photo of the gastroesophageal flap valve, Hill grade I. |
+| hill | II | img/photos/hill/ii.webp | Hill grade II | Retroflexed endoscopic photo of the gastroesophageal flap valve, Hill grade II. |
+| hill | III | img/photos/hill/iii.webp | Hill grade III | Retroflexed endoscopic photo of the gastroesophageal flap valve, Hill grade III. |
+| hill | IV | img/photos/hill/iv.webp | Hill grade IV | Retroflexed endoscopic photo of the gastroesophageal flap valve, Hill grade IV. |
+| paris | 0-Ip | img/photos/paris/0-ip.webp | 0-Ip: Pedunculated | Drawing of a pedunculated lesion (Paris 0-Ip) on the bowel wall. |
+| paris | 0-Isp | img/photos/paris/0-isp.webp | 0-Isp: Subpedunculated | Drawing of a subpedunculated lesion (Paris 0-Isp) on the bowel wall. |
+| paris | 0-Is | img/photos/paris/0-is.webp | 0-Is: Sessile | Drawing of a sessile lesion (Paris 0-Is) on the bowel wall. |
+| paris | 0-IIa | img/photos/paris/0-iia.webp | 0-IIa: Slightly elevated | Drawing of a slightly elevated lesion (Paris 0-IIa) on the bowel wall. |
+| paris | 0-IIb | img/photos/paris/0-iib.webp | 0-IIb: Flat | Drawing of a flat lesion (Paris 0-IIb) on the bowel wall. |
+| paris | 0-IIc | img/photos/paris/0-iic.webp | 0-IIc: Slightly depressed | Drawing of a slightly depressed lesion (Paris 0-IIc) on the bowel wall. |
+| paris | 0-III | img/photos/paris/0-iii.webp | 0-III: Excavated | Drawing of an excavated lesion (Paris 0-III) on the bowel wall. |
+| paris | Mixed types | img/photos/paris/0-iia-iic.webp | Mixed: 0-IIa+IIc | Drawing of a mixed lesion, slightly elevated with a central depression (Paris 0-IIa+IIc). |
+| paris | 0-IIa+Is | img/photos/paris/0-iia-is.webp | Mixed: 0-IIa+Is | Drawing of a mixed lesion, flat elevation with a raised sessile nodule (Paris 0-IIa+Is). |
+| paris | LST-G homogeneous | img/photos/lst/g-h.webp | LST-G homogeneous | Endoscopic photo of a granular homogeneous laterally spreading tumor. |
+| paris | LST-G nodular mixed | img/photos/lst/g-m.webp | LST-G nodular mixed | Endoscopic photo of a granular nodular mixed laterally spreading tumor. |
+| paris | LST-NG flat elevated | img/photos/lst/ng-f.webp | LST-NG flat elevated | Endoscopic photo of a non-granular flat elevated laterally spreading tumor. |
+| paris | LST-NG pseudodepressed | img/photos/lst/ng-pd.webp | LST-NG pseudodepressed | Endoscopic photo of a non-granular pseudodepressed laterally spreading tumor. |
+| nice | Type 1 | img/photos/nice/1.webp | NICE type 1 | Narrow-band imaging photo of a colorectal lesion, NICE type 1. |
+| nice | Type 2 | img/photos/nice/2.webp | NICE type 2 | Narrow-band imaging photo of a colorectal lesion, NICE type 2. |
+| nice | Type 3 | img/photos/nice/3.webp | NICE type 3 | Narrow-band imaging photo of a colorectal lesion, NICE type 3. |
+| jnet | 1 | img/photos/jnet/1.webp | JNET type 1 | Magnified narrow-band imaging photo of a colorectal lesion, JNET type 1. |
+| jnet | 2A | img/photos/jnet/2a.webp | JNET type 2A | Magnified narrow-band imaging photo of a colorectal lesion, JNET type 2A. |
+| jnet | 2B | img/photos/jnet/2b.webp | JNET type 2B | Magnified narrow-band imaging photo of a colorectal lesion, JNET type 2B. |
+| jnet | 3 | img/photos/jnet/3.webp | JNET type 3 | Magnified narrow-band imaging photo of a colorectal lesion, JNET type 3. |
+| prague | CM | img/photos/prague/endoscopy.webp | Prague C and M criteria | Endoscopic photo of Barrett's esophagus showing the circumferential (C) and maximum (M) extent above the top of the gastric folds. |
+| sydney_dmi | 0-V | img/photos/sydney/diagram.webp | Sydney deep mural injury types 0 to V | Diagram of the Sydney classification of deep mural injury after endoscopic mucosal resection, types 0 to V. |
+| sarin | all | img/diagrams/sarin.svg | Sarin classification: GOV1, GOV2, IGV1, IGV2 | Schematic stomach showing gastroesophageal varices GOV1 along the lesser curve and GOV2 toward the fundus, and isolated gastric varices IGV1 in the fundus and IGV2 in the antrum. |
+| bismuth_corlette | all | img/diagrams/bismuth_corlette.svg | Bismuth-Corlette types I to IV | Schematic biliary confluence showing tumor extent for Bismuth-Corlette types I, II, IIIa, IIIb and IV. |
+| haggitt_kikuchi | all | img/diagrams/haggitt_kikuchi.svg | Haggitt levels 0 to 4 and Kikuchi sm1 to sm3 | Schematic pedunculated polyp with Haggitt levels 0 to 4, and a sessile lesion with Kikuchi submucosal thirds sm1, sm2 and sm3. |
+| siewert | all | img/diagrams/siewert.svg | Siewert types I to III | Schematic esophagus and stomach with bands 1 to 5 cm above, 1 cm above to 2 cm below, and 2 to 5 cm below the gastroesophageal junction for Siewert types I, II and III. |
+| strasberg | all | img/diagrams/strasberg.svg | Strasberg types A to E5 | Schematic biliary trees showing Strasberg bile duct injuries A, B, C, D and E1 to E5. |
+| goligher | all | img/diagrams/goligher.svg | Goligher grades I to IV | Schematic sections of the anal canal showing internal hemorrhoids of Goligher grades I to IV. |
+| bristol | all | img/diagrams/bristol.svg | Bristol stool form scale types 1 to 7 | Drawings of the seven Bristol stool types, from separate hard lumps (type 1) to watery stool (type 7). |
+| kudo | all | img/diagrams/kudo.svg | Kudo pit patterns I to VN | Schematic tiles of Kudo pit patterns I, II, IIIS, IIIL, IV, VI and VN. |
+| chicago | all | img/diagrams/chicago.svg | Chicago Classification v4.0: schematic manometry plots | Schematic high-resolution manometry plots of a normal swallow, achalasia types I, II and III, EGJ outflow obstruction, distal esophageal spasm, hypercontractile esophagus, absent contractility and ineffective esophageal motility. |
+| marsh | all | img/diagrams/marsh.svg | Marsh-Oberhuber types 0 to 3c | Schematic duodenal mucosa for Marsh types 0, 1, 2, 3a, 3b and 3c, showing intraepithelial lymphocytes, crypt hyperplasia and villous atrophy. |

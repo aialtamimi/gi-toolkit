@@ -4,6 +4,7 @@
 import { ANALYTES, convert, unitLabel } from "./units.js";
 import { store } from "./storage.js";
 import { EMERGENCY_INDEX, findItem, hrefFor } from "./registry.js";
+import { optionImage, galleryFor, renderGallery, selectedFigure } from "./gallery.js";
 
 // Append children, skipping null, undefined and false (Element.append would print them as text).
 export function appendAll(el, ...children) {
@@ -147,6 +148,7 @@ export function renderCalculator(root, def, opts = {}) {
 
   const info = h("div", { class: "calc-info" },
     def.notes ? h("p", { class: "note" }, def.notes) : null,
+    renderGallery(def.id, { open: !opts.embedded }),  // SPEC.md B11 images or diagram
     h("h3", {}, "References"),
     h("ul", { class: "refs" }, def.references.map(r => h("li", {},
       h("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, r.citation),
@@ -201,7 +203,10 @@ export function renderCalculator(root, def, opts = {}) {
       if (opts.onResult) opts.onResult(null);
       return;
     }
-    renderResult(card, def, out.result, out.interp, { hideLinks: opts.hideLinks });
+    // SPEC.md B11: the image for the selected option of the gallery's input (for example Forrest Ia).
+    const g = galleryFor(def.id);
+    const fig = g && g.input ? optionImage(def.id, g.input, c.values[g.input]) : null;
+    renderResult(card, def, out.result, out.interp, { hideLinks: opts.hideLinks, figure: fig ? selectedFigure(def.id, fig) : null });
     if (opts.onResult) opts.onResult(out);
     const shown = resultText(out.result);
     if (bar) bar.append(
@@ -289,7 +294,11 @@ function renderInput(def, inp, idx, raw, units, update, prefix) {
       const oid = `${id}-${i}`;
       const input = h("input", { id: oid, type: "radio", name, value: String(i), checked: inp.default !== undefined && o.value === inp.default,
         onchange: () => { raw[inp.id] = o.value; update(); } });
-      group.append(h("label", { for: oid, class: "radio-label" }, input, h("span", { class: "radio-text" }, o.label),
+      // SPEC.md B11: a small thumbnail beside each option that has an image.
+      const thumb = optionImage(def.id, inp.id, o.value);
+      group.append(h("label", { for: oid, class: "radio-label" + (thumb ? " has-img" : "") }, input,
+        thumb ? h("img", { class: "opt-img", src: thumb.src, alt: "", width: 56, height: 42, loading: "lazy", decoding: "async" }) : null,
+        h("span", { class: "radio-text" }, o.label),
         o.points !== undefined && inp.style !== "rows" && !/\([+−-]?\d+\)$/.test(o.label) ? h("span", { class: "pts" }, `${o.points > 0 ? "+" : ""}${o.points}`) : null));
     });
     return h("div", { class: "field field-radio" + (inp.optional ? " optional" : "") },
@@ -316,6 +325,7 @@ export function renderResult(card, def, r, it, opts = {}) {
         : h("div", { class: "result-value" }, r.display)),
     h("div", { class: `band ${lvl}` }, h("span", { class: "band-tag" }, "Band"), h("span", { class: "band-text" }, it.band))
   );
+  if (opts.figure) card.append(opts.figure);
   if (r.details && r.details.length) {
     card.append(h("dl", { class: "details" }, r.details.flatMap(d => [h("dt", {}, d.label), h("dd", {}, d.value)])));
   }

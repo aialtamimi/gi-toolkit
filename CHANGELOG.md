@@ -2,6 +2,16 @@
 
 All notable changes to GI Toolkit. Clinical content comes only from SPEC.md.
 
+## 0.15.0 (2026-11-29)
+
+Classification images and diagrams (new SPEC.md Part B11; B1.3 file list updated). No score, band or action changed.
+- Endoscopic photos and figures supplied by the clinical owner, cropped one grade per image (WebP, at most 640 px wide, 62 files, about 620 KB): Forrest Ia to III, LA grades A to D, Mayo endoscopic score 0 to 3, Rutgeerts i0 to i4 (i2a and i2b), Zargar 0 to 3b, EREFS (normal, edema, rings 1 to 3, exudates 1 to 2, furrows 1 to 2, stricture), Hill I to IV, Paris (0-Ip to 0-III and two mixed types), LST subtypes, NICE 1 to 3, JNET 1 to 3, the Sydney deep mural injury figure and Prague C and M.
+- Ten original diagrams drawn for the app in one style (SVG): Sarin, Bismuth-Corlette, Haggitt and Kikuchi, Siewert, Strasberg A to E5, Goligher, Bristol, Kudo pit patterns, Chicago v4.0 manometry schematics and Marsh-Oberhuber. Their text matches the card and calculator tables.
+- Forrest, Mayo (endoscopy subscore) and Rutgeerts options show a small thumbnail; the selected option shows its image under the band. On table cards, tapping a row shows that grade's image under the Copy button.
+- Each item with images has a collapsible "Endoscopic images" or "Diagram" section above the references (closed when embedded in an emergency page). Tapping an image opens a full-screen viewer: previous and next, swipe, arrow keys, tap to zoom and pan, close with X, Escape or a tap outside.
+- Alt text and captions for every image; width and height set; everything precached for offline use.
+- Tests: the image list matches SPEC.md B11.2, files exist with the stated size and limits, every option and table row maps to its image, no unused files, diagrams self-contained with title, description and the schematic note.
+
 ## 0.14.0 (2026-11-29)
 
 Rebrand: header, menu and colours (SPEC.md B1.3, B1.6, B1.7 and B1.8 updated). No clinical content changed.
