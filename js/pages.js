@@ -3,6 +3,7 @@ import { h, renderCalculator, linkTo, copyText, appendAll, resultText, levelClas
 import { findItem, hrefFor } from "./registry.js";
 import { stepStates, isShown, isStep, entryAnswers, suggestions } from "./algorithm.js";
 import { findDose, doseLine, parseWeight, DOSES, DOSE_ROUNDING } from "./doses.js";
+import { renderGallery, rowImage, selectedFigure } from "./gallery.js";
 
 export const NO_SOURCE_TEXT = "No source is listed in SPEC.md for this page yet.";
 
@@ -73,22 +74,27 @@ export function renderCard(root, card, opts = {}) {
     setTimeout(() => { copyBtn.replaceChildren("Copy"); }, 1500);
   } }, "Copy");
   let tbl;
+  const figure = h("div", { class: "card-figure" });  // SPEC.md B11: image for the selected row
   const select = (i, tr) => {
     tbl.querySelectorAll("tbody tr").forEach(r => { r.classList.remove("selected"); r.querySelector(".row-select").setAttribute("aria-pressed", "false"); });
     tr.classList.add("selected");
     tr.querySelector(".row-select").setAttribute("aria-pressed", "true");
     preview.textContent = card.copy(card.table.rows[i]);
     copyBtn.disabled = false;
+    const it = rowImage(card.id, card.table.rows[i]);
+    figure.replaceChildren(...(it ? [selectedFigure(card.id, it)] : []));
     if (opts.onSelect) opts.onSelect(card.table.rows[i]);
   };
   tbl = table(card.table, { tap: select });
   appendAll(root,
     tbl,
     h("div", { class: "copy-row card-copy", "aria-live": "polite" }, copyBtn, preview),
+    figure,
     h("p", { class: "card-use" }, card.use),
     ...(card.notes || []).map(n => h("p", { class: "note" }, n)),
     (card.links || []).filter(l => !(opts.hideLinks || []).includes(l.target)).length
       ? h("div", { class: "links" }, card.links.filter(l => !(opts.hideLinks || []).includes(l.target)).map(l => linkTo(l.target, l.label, l.entry))) : null,
+    renderGallery(card.id, { open: !opts.embedded }),
     h("h3", {}, "Source"),
     refList(card.references));
 }
@@ -191,7 +197,7 @@ export function renderAlgorithm(root, page, opts = {}) {
       body.replaceChildren();
       if (def.inputs) renderCalculator(body, def, { embedded: true, idPrefix: `${page.id}-${where}`, hideLinks: [page.id], onReset: mount, onResult });
       // A B6 table card (for example Zargar): tapping a row reports it as the result.
-      else renderCard(body, def, { hideLinks: [page.id],
+      else renderCard(body, def, { hideLinks: [page.id], embedded: true,
         onSelect: row => onResult({ result: { row, display: def.copy(row) }, interp: { band: def.copy(row), level: "neutral" } }) });
     };
     mount();
