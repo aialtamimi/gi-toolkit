@@ -73,7 +73,8 @@ function home() {
     h("h2", {}, "Categories"), tiles,
     favs.length ? [h("h2", {}, "Favorites"), itemList(favs)] : null,
     recent.length ? [h("h2", {}, "Recent"), itemList(recent)] : null);
-  main.replaceChildren(h("div", { class: "home" }, h("div", { class: "search-wrap" }, input), results, sections), appFooter());
+  main.replaceChildren(h("div", { class: "home-art", "aria-hidden": "true" }),
+    h("div", { class: "home" }, h("div", { class: "search-wrap" }, input), results, sections), appFooter());
 }
 
 function category(id) {

@@ -117,6 +117,7 @@ Build a static, offline-capable web app (PWA) named **GI Toolkit**, in plain HTM
 /js/registry.js           list of all calculators, cards and emergencies
 /content/cards/<id>.js    classification reference cards (B6)
 /content/emergencies/<id>.js         emergency pages (B7)
+/img/gi-tract.svg         home screen line art (B1.8)
 /icons/                   apple-touch-icon 180x180, 192, 512, maskable 512
 /tests/<id>.test.js
 /SPEC.md  /CLAUDE.md  /README.md  /CHANGELOG.md
@@ -168,7 +169,7 @@ Exact equivalents: a converted value is rounded to 12 significant digits before 
 
 | Screen | Content |
 | --- | --- |
-| Home | Search bar matching names, aliases and tags; category tiles in this order (GI bleeding, Liver, Pancreas and biliary, IBD, Motility, Endoscopy classifications, Emergencies); each calculator and card appears in exactly one category; in a category, calculators come first (in SPEC order), then cards (in SPEC order); Favorites (star); Recent (last 10) |
+| Home | Original GI tract line art behind the content (B1.8); search bar matching names, aliases and tags; category tiles in this order (GI bleeding, Liver, Pancreas and biliary, IBD, Motility, Endoscopy classifications, Emergencies); each calculator and card appears in exactly one category; in a category, calculators come first (in SPEC order), then cards (in SPEC order); Favorites (star); Recent (last 10) |
 | Calculator | Inputs; sticky result card that updates live; band label plus color (green low, amber intermediate, red high; text label always shown, never color alone); interpretation; action; points breakdown; references; "Copy result" (one line, e.g. "GBS 7, not low risk", no identifiers) |
 | Classification card | Title, table, one-line clinical use, reference |
 | Emergency page: bedside algorithm (B7.0) | Red flags box; weight field (kg, never stored); Recognize; step cards with timeline chips, decision buttons, built-in calculators, weight-based doses and why lines; Show full algorithm toggle; Avoid; tables; Doses; buttons to related calculators; reference list |
@@ -177,13 +178,20 @@ Exact equivalents: a converted value is rounded to 12 significant digits before 
 
 ### B1.7 PWA and iPhone details
 
-- `manifest.webmanifest`: name "GI Toolkit", short\_name "GI Toolkit", `display: standalone`, `start_url: "./"`, `scope: "./"`, theme and background colors, icons 192 and 512 plus maskable.
+- `manifest.webmanifest`: name "GI Toolkit", short\_name "GI Toolkit", `display: standalone`, `start_url: "./"`, `scope: "./"`, theme color #0b5563, background color #f2f8f9 (the light page tint), icons 192 and 512 plus maskable.
+- App icon: dark teal (#0b5563) rounded-square background with a simplified white gut mark (esophagus, stomach and colon outline) in the same line-art style as the home screen art, readable at 60 px. Files: icon-192 and icon-512 (rounded square), icon-maskable-512 (full-bleed background, mark inside the 80% safe zone), apple-touch-icon 180 (full-bleed background, no transparency).
 - In `index.html`: `apple-touch-icon` (180x180), `apple-mobile-web-app-capable`, `apple-mobile-web-app-title`, `viewport-fit=cover`, and safe-area padding for the iPhone notch.
 - Service worker caches every app file on install (cache-first). The cache name includes the version; when a new version is found, show "Update available, tap to refresh".
 
 ### B1.8 Design
 
-Clean clinical look, system font, high contrast, no decoration. Drug classes are written in full with the abbreviation in brackets at first use on each page, for example "proton pump inhibitor (PPI)"; later uses on the same page may use the abbreviation. One column on phones; two columns from 768 px. Numeric inputs use `inputmode="decimal"`. Results never round silently: show the rounding rule used.
+Clean clinical look, system font, high contrast. Visual identity (0.13.0):
+
+- Home screen only: one original SVG of the GI tract as clean line art (img/gi-tract.svg): stroke only, no fill, smooth continuous curves, round line caps, one colour (theme teal; light strokes in dark mode). Anterior view (patient's right = viewer's left): esophagus in the midline; J-shaped stomach under the left hemidiaphragm (viewer's right); duodenal C-loop; small bowel loops in the centre; cecum and appendix lower viewer's left; ascending, transverse and descending colon framing the small bowel; sigmoid to rectum in the midline; faint liver outline upper viewer's left. Centred and fixed behind the home screen content at 7% opacity in light mode and 9% in dark mode; tiles, search box and lists stay solid on top. Under 30 KB; precached.
+- Other pages, "white with colour": in light mode the page background is a very light teal tint (#f2f8f9) fading to white towards the bottom; cards, inputs and tables are white with a subtle border and soft shadow; the header stays dark teal (#0b5563). In dark mode the page is a deep teal-tinted dark (#0d171a) and cards are slightly lighter.
+- Risk colours (green, amber, red, neutral) and the emergency red are unchanged. Every text and background pair meets WCAG AA (4.5:1), including text over the faint line art; tests/theme.test.js and tests/visual_identity.test.js check this.
+
+Drug classes are written in full with the abbreviation in brackets at first use on each page, for example "proton pump inhibitor (PPI)"; later uses on the same page may use the abbreviation. One column on phones; two columns from 768 px. Numeric inputs use `inputmode="decimal"`. Results never round silently: show the rounding rule used.
 
 ### B1.9 Phases
 

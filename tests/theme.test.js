@@ -20,7 +20,10 @@ const PAIRS = [
   ["text", "bg"], ["muted", "bg"], ["text", "surface"], ["muted", "surface"], ["primary", "bg"], ["primary-text", "primary"],
   ["header-text", "header-bg"], ["low-fg", "low-bg"], ["int-fg", "int-bg"], ["high-fg", "high-bg"], ["neu-fg", "neu-bg"],
   ["high-fg", "bg"], ["emergency-text", "bg"], ["on-emergency", "emergency"], ["star-text", "bg"], ["banner-text", "banner-bg"],
-  ["text", "selected-bg"], ["primary", "selected-bg"]
+  ["text", "selected-bg"], ["primary", "selected-bg"],
+  // Visual identity (0.13.0): text placed directly on the page background and on table headers.
+  ...["page-top", "page-bottom"].flatMap(bg => ["text", "muted", "primary", "emergency-text", "high-fg", "star-text"].map(fg => [fg, bg])),
+  ["text", "table-head"], ["muted", "table-head"], ["primary", "table-head"]
 ];
 
 test("dark theme overrides every colour variable, and the device-following theme matches it", () => {
