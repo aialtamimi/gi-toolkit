@@ -4,23 +4,38 @@ import { renderCard, renderEmergency } from "./pages.js";
 import { renderCalculator, h } from "./engine.js";
 import { store } from "./storage.js";
 import { APP_VERSION, DESIGNER } from "./version.js";
+import { initMenu } from "./menu.js";
 
 export const REFERENCE_LINE = "All formulas, cutoffs and recommendations are based on published guidelines and original papers. Each calculator lists its sources.";
 
 const main = document.getElementById("main");
 const titleEl = document.getElementById("page-title");
 const backBtn = document.getElementById("back-btn");
+const pageHead = document.getElementById("page-head");
+const header = document.getElementById("app-header");
 
 // ---------- theme ----------
 
-function applyTheme() {
-  document.documentElement.dataset.theme = store.theme();
-}
+// Status bar colour follows the header: white in light mode, deep indigo in dark mode.
+export const STATUS_BAR = { light: "#ffffff", dark: "#1e1b4b" };
+const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
-function setTitle(t, showBack) {
-  titleEl.textContent = t;
-  document.title = t === "GI Toolkit" ? "GI Toolkit" : `${t} · GI Toolkit`;
-  backBtn.hidden = !showBack;
+function applyTheme() {
+  const theme = store.theme();
+  document.documentElement.dataset.theme = theme;
+  const dark = theme === "dark" || (theme === "system" && darkQuery && darkQuery.matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", STATUS_BAR[dark ? "dark" : "light"]));
+}
+if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener("change", applyTheme);
+
+// Home shows the large wordmark and no page title; inner pages show "‹ Back" and the page title in large text
+// under the header (emergency titles in red).
+function setTitle(t, inner, { emergency = false } = {}) {
+  document.body.dataset.route = inner ? "inner" : "home";
+  pageHead.hidden = !inner;
+  titleEl.textContent = inner ? t : "";
+  titleEl.classList.toggle("em-title", emergency);
+  document.title = inner ? `${t} · GI Toolkit` : "GI Toolkit";
 }
 
 function appFooter() {
@@ -74,7 +89,7 @@ function home() {
     favs.length ? [h("h2", {}, "Favorites"), itemList(favs)] : null,
     recent.length ? [h("h2", {}, "Recent"), itemList(recent)] : null);
   main.replaceChildren(h("div", { class: "home-art", "aria-hidden": "true" }),
-    h("div", { class: "home" }, h("div", { class: "search-wrap" }, input), results, sections), appFooter());
+    h("div", { class: "home" }, h("h1", { class: "sr-only" }, "GI Toolkit"), h("div", { class: "search-wrap" }, input), results, sections), appFooter());
 }
 
 function category(id) {
@@ -99,7 +114,8 @@ function category(id) {
 // Page header with title, one-line use and favorite toggle, shared by calculators, cards and emergencies.
 function itemPage(def, render) {
   const id = def.id;
-  setTitle(def.short || def.name, true);
+  const isEm = id.startsWith("em_");
+  setTitle(def.name, true, { emergency: isEm });
   store.addRecent(id);
   // The visible text is the accessible name; aria-pressed carries the on/off state.
   const favBtn = h("button", { type: "button", class: "fav-btn", "aria-pressed": String(store.isFavorite(id)), onclick: () => {
@@ -107,12 +123,12 @@ function itemPage(def, render) {
       favBtn.setAttribute("aria-pressed", String(on));
       favBtn.replaceChildren((on ? "★ Favorite" : "☆ Favorite"));
     } }, store.isFavorite(id) ? "★ Favorite" : "☆ Favorite");
-  const isEm = id.startsWith("em_");
   const root = h("div", { class: isEm ? "emergency" : "calc" });
-  const header = h("div", { class: "calc-header" },
-    h("div", {}, isEm ? h("span", { class: "em-label" }, "Emergency") : null, h("h2", {}, def.name),
+  // The name is the large page title under the header; here: emergency label, one-line use and the favorite toggle.
+  const top = h("div", { class: "calc-header" },
+    h("div", {}, isEm ? h("span", { class: "em-label" }, "Emergency") : null,
       def.use && !(def.kind === "card" && !def.inputs) ? h("p", { class: "use" }, def.use) : null), favBtn);  // table cards show their clinical use below the table
-  main.replaceChildren(h("div", { class: "page item-page" }, header, root), appFooter());
+  main.replaceChildren(h("div", { class: "page item-page" }, top, root), appFooter());
   render(root);
 }
 
@@ -177,6 +193,15 @@ function settings() {
   ), appFooter());
 }
 
+// Favorites and Recent pages (opened from the menu); the home screen lists them too.
+function savedList(title, ids, empty) {
+  setTitle(title, true);
+  const items = ids.map(findItem).filter(Boolean);
+  main.replaceChildren(h("div", { class: "page" }, items.length ? itemList(items) : h("p", { class: "muted" }, empty)), appFooter());
+}
+const favorites = () => savedList("Favorites", store.favorites(), "No favorites yet. Tap ☆ Favorite on any calculator, card or emergency page.");
+const recent = () => savedList("Recent", store.recent(), "Nothing opened yet.");
+
 function notFound() {
   setTitle("Not found", true);
   main.replaceChildren(h("div", { class: "page" }, h("p", {}, "This page does not exist."), h("a", { href: "#/" }, "Go home")), appFooter());
@@ -192,6 +217,8 @@ function route() {
   if (parts[0] === "category" && parts[1]) return category(parts[1]);
   if (parts[0] === "about") return about();
   if (parts[0] === "settings") return settings();
+  if (parts[0] === "favorites") return favorites();
+  if (parts[0] === "recent") return recent();
   if (parts[0] === "card" && parts[1]) return card(parts[1]);
   if (parts[0] === "emergency" && parts[1]) return emergency(parts[1], parts[2]);
   return notFound();
@@ -200,7 +227,8 @@ function route() {
 backBtn.addEventListener("click", () => {
   if (history.length > 1) history.back(); else location.hash = "#/";
 });
-window.addEventListener("hashchange", route);
+const menu = initMenu({ button: document.getElementById("menu-btn"), onTheme: applyTheme, inertTargets: [header, pageHead, main] });
+window.addEventListener("hashchange", () => { if (menu.isOpen()) menu.close({ restoreFocus: false }); route(); });
 
 // ---------- service worker and update prompt ----------
 

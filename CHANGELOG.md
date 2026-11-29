@@ -2,6 +2,18 @@
 
 All notable changes to GI Toolkit. Clinical content comes only from SPEC.md.
 
+## 0.14.0 (2026-11-29)
+
+Rebrand: header, menu and colours (SPEC.md B1.3, B1.6, B1.7 and B1.8 updated). No clinical content changed.
+- Colours: deep indigo #1E1B4B, primary indigo #4F46E5 (buttons, links, selected states, focus rings), accent violet #A78BFA (decorative only: the current-page bar in the menu and the icon dot). Light mode: page #f5f4ff fading to white, white cards with a #e0e7ff border. Dark mode: page #0e0c1f with slightly lighter cards; indigo elements in #A5B4FC. Risk colours and the emergency red unchanged.
+- Header on every page: white (deep indigo in dark mode), wordmark "GI TOOLKIT" (GI deep indigo extra bold, TOOLKIT indigo semibold; white and light indigo in dark mode), 29 px on the home screen and 20 px inside, tapping it goes Home; three-line menu button on the right. Inner pages show "‹ Back" and the page title in large text under the header (emergency titles in red).
+- Wordmark font: Plus Jakarta Sans (SIL Open Font License), self-hosted and subset to the six letters used (about 2 KB for both weights); licence in fonts/OFL.txt. Body text stays the system font.
+- Menu sliding in from the right: Home, the six categories, Emergencies (red), Favorites, Recent, Share the app (native share sheet; copies the link where sharing is not available), Light / Dark / System, About (version and designer). Closes with X, a tap outside or Escape; modal dialog with a focus trap, inert background and aria labels. New Favorites and Recent pages.
+- Status bar: white, deep indigo in dark mode (theme-color meta tags, kept in step with the chosen theme); manifest theme colour white, background #f5f4ff.
+- Home-screen GI tract line art recoloured to indigo at the same 7% / 9% opacity.
+- App icon: deep indigo background with the white gut mark and a small violet accent dot; all sizes regenerated.
+- Tests: WCAG AA contrast for every pair including the wordmark on the header; accent never used for text or focus rings; header, wordmark, menu, font (self-hosted, subset, under 40 KB, licence) and status bar colours.
+
 ## 0.13.0 (2026-11-29)
 
 Visual identity update (SPEC.md B1.3, B1.6, B1.7 and B1.8 updated). No clinical content changed.

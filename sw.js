@@ -1,7 +1,7 @@
 // Service worker: versioned cache, cache-first (SPEC.md B1.7).
 // When adding or removing an app file, update PRECACHE and bump CACHE_VERSION
 // (tests/sw.test.js checks that every app file is listed).
-const CACHE_VERSION = "0.13.0";
+const CACHE_VERSION = "0.14.0";
 const CACHE_NAME = `gi-toolkit-v${CACHE_VERSION}`;
 
 const PRECACHE = [
@@ -11,6 +11,7 @@ const PRECACHE = [
   "./css/app.css",
   "./js/algorithm.js",
   "./js/app.js",
+  "./js/menu.js",
   "./js/doses.js",
   "./js/engine.js",
   "./js/num.js",
@@ -109,6 +110,9 @@ const PRECACHE = [
   "./content/emergencies/em_ugib.js",
   "./content/emergencies/em_volvulus.js",
   "./img/gi-tract.svg",
+  "./fonts/plus-jakarta-sans-600-gitoolkit.woff2",
+  "./fonts/plus-jakarta-sans-800-gitoolkit.woff2",
+  "./fonts/OFL.txt",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

@@ -6,7 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="GI calculators and emergency reference for gastroenterology clinicians.">
-  <meta name="theme-color" content="#0b5563">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e1b4b" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="GI Toolkit">
@@ -16,15 +17,22 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="preload" href="./fonts/plus-jakarta-sans-800-gitoolkit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/plus-jakarta-sans-600-gitoolkit.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/app.css">
   <script type="module" src="./js/app.js"></script>
 </head>
 <body>
-  <header class="app-header">
-    <button type="button" id="back-btn" class="back-btn" aria-label="Back" hidden>‹ Back</button>
-    <h1 id="page-title">GI Toolkit</h1>
-    <a class="home-btn" href="#/" aria-label="Home">Home</a>
+  <header class="app-header" id="app-header">
+    <a class="wordmark" href="#/" aria-label="GI Toolkit, home"><span class="wm-gi" aria-hidden="true">GI</span><span class="wm-toolkit" aria-hidden="true">TOOLKIT</span></a>
+    <button type="button" id="menu-btn" class="menu-btn" aria-label="Open menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
   </header>
+  <div class="page-head" id="page-head" hidden>
+    <button type="button" id="back-btn" class="back-link">‹ Back</button>
+    <h1 id="page-title" class="page-title"></h1>
+  </div>
   <main id="main">
     <noscript><p class="page">GI Toolkit needs JavaScript enabled.</p></noscript>
   </main>

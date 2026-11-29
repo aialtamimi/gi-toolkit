@@ -47,7 +47,7 @@ test("the line art is on the home screen only, behind the content, at 7% (light)
   const lo = Number(LIGHT["art-opacity"]), dk = Number(DARK["art-opacity"]);
   assert.ok(lo >= 0.06 && lo <= 0.08, `light ${lo}`);
   assert.ok(dk >= 0.08 && dk <= 0.10, `dark ${dk}`);
-  assert.equal(LIGHT["art-color"], "#0b5563", "theme teal in light mode");
+  assert.equal(LIGHT["art-color"], "#4f46e5", "indigo in light mode");
   assert.ok(lum(DARK["art-color"]) > 0.5, "light strokes in dark mode");
 });
 
@@ -72,13 +72,17 @@ test("text over the faint line art still meets WCAG AA 4.5:1 in both themes", ()
   }
 });
 
-test('"white with colour": light tint fading to white, deep teal-tinted dark, dark teal header', () => {
-  assert.equal(LIGHT["page-top"], "#f2f8f9");
+test("brand colours: light indigo tint fading to white, white cards with a light indigo border, deep indigo-black dark mode", () => {
+  assert.equal(LIGHT["page-top"], "#f5f4ff");
   assert.equal(LIGHT["page-bottom"], "#ffffff");
-  assert.equal(DARK["page-bottom"], "#0d171a");
+  assert.equal(LIGHT["card-border"], "#e0e7ff");
+  assert.equal(LIGHT.brand, "#1e1b4b");
+  assert.equal(LIGHT.primary, "#4f46e5");
+  assert.equal(LIGHT.accent, "#a78bfa");
+  assert.equal(DARK["page-bottom"], "#0e0c1f");
   assert.ok(lum(DARK.bg) > lum(DARK["page-bottom"]) && lum(DARK.surface) > lum(DARK["page-bottom"]), "dark cards are slightly lighter than the page");
-  assert.equal(LIGHT["header-bg"], "#0b5563");
-  assert.equal(DARK["header-bg"], "#0b5563");
+  assert.equal(LIGHT["header-bg"], "#ffffff");
+  assert.equal(DARK["header-bg"], "#1e1b4b");
   assert.match(css, /body::before \{[^}]*position: fixed;[^}]*background: linear-gradient\(180deg, var\(--page-top\) 0%, var\(--page-bottom\) 100%\);/);
 });
 
@@ -102,13 +106,13 @@ function png(path) {
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), type: b[25] };
 }
 
-test("app icons: 192, 512, maskable 512 (full bleed) and apple-touch 180 (no transparency); manifest background is the light tint", () => {
+test("app icons: 192, 512, maskable 512 (full bleed) and apple-touch 180 (no transparency); manifest colours", () => {
   assert.deepEqual(png("icons/icon-192.png"), { w: 192, h: 192, type: 6 });
   assert.deepEqual(png("icons/icon-512.png"), { w: 512, h: 512, type: 6 });
   assert.deepEqual(png("icons/icon-maskable-512.png"), { w: 512, h: 512, type: 2 });
   assert.deepEqual(png("icons/apple-touch-icon.png"), { w: 180, h: 180, type: 2 });
   const m = JSON.parse(read("manifest.webmanifest"));
   assert.equal(m.background_color, LIGHT["page-top"]);
-  assert.equal(m.theme_color, "#0b5563");
+  assert.equal(m.theme_color, "#ffffff");
 });
 
