@@ -2,6 +2,15 @@
 
 All notable changes to GI Toolkit. Clinical content comes only from SPEC.md.
 
+## 0.13.0 (2026-11-29)
+
+Visual identity update (SPEC.md B1.3, B1.6, B1.7 and B1.8 updated). No clinical content changed.
+- Home screen: one original SVG of the GI tract as clean line art (img/gi-tract.svg, about 7 KB): stroke only, smooth curves, round caps, one colour. Anterior view: esophagus in the midline, J-shaped stomach under the left hemidiaphragm, duodenal C-loop, jejunal and ileal loops in the centre, cecum and appendix, ascending, transverse and descending colon framing the small bowel (the transverse colon drawn in front of the jejunum where they cross), sigmoid to rectum in the midline, faint liver outline. Centred and fixed behind the home content at 7% opacity (light) and 9% (dark, light strokes); tiles, search box and lists stay solid on top. Home screen only; precached for offline use.
+- Other pages, "white with colour": light mode page background #f2f8f9 fading to white; cards, inputs, lists and tables white with a subtle border and soft shadow; header stays #0b5563. Dark mode page #0d171a with slightly lighter cards. Risk colours and the emergency red unchanged.
+- New app icon: dark teal rounded square with a white gut mark (esophagus, stomach and colon outline) in the same line-art style; icon-192, icon-512, maskable 512 (mark inside the 80% safe zone) and apple-touch-icon 180 regenerated. Manifest background_color is now #f2f8f9.
+- Tests: contrast (WCAG AA 4.5:1) for text on the new page and table-header backgrounds and over the faint line art; risk colours frozen; line art stroke-only, under 30 KB, home screen only, precached; icon sizes and manifest colours. The precache test covers img/ again.
+- Version and service worker cache bumped so installed apps update.
+
 ## 0.12.1 (2026-11-28)
 
 Forrest illustrations pilot removed at the clinical owner's request (SPEC.md B1.3 and B2.5 returned to their 0.11.0 text).
