@@ -578,28 +578,45 @@ Result text if met: "Meets King's College criteria: poor prognosis without trans
 
 Source: [Baveno VIII Faculty. Baveno VIII - Advancing consensus in portal hypertension. J Hepatol 2026;85:993-1018 (PMID 42624290)](https://pubmed.ncbi.nlm.nih.gov/42624290/). The old id baveno7 (the previous Baveno calculator) opens this calculator, so saved links, favorites and recent items keep working.
 
-Inputs: liver stiffness LSM (VCTE, kPa); etiology (viral, alcohol, MASLD, other); platelets (×10⁹/L, optional); spleen stiffness SSM (100 Hz VCTE, kPa, optional); BMI 30 or more (tick box, shown for MASLD); clinical or imaging signs of portal hypertension (varices, collaterals, splenomegaly, ascites) (tick box); eligible for carvedilol or a non-selective beta-blocker (yes or no, optional).
+Statements 1.6, 1.14, 1.16, 3.2d and Fig. 2. Use line: "Liver stiffness (VCTE), etiology, and optionally platelets and spleen stiffness. For compensated patients only (no current or past ascites, variceal bleeding or overt hepatic encephalopathy)."
+
+Inputs: liver stiffness LSM (VCTE, kPa); etiology (viral, alcohol, MASLD, other); BMI (kg/m², 10 to 80; shown and required only when etiology = MASLD; obese = BMI 30 or more); platelets (×10⁹/L, optional); spleen stiffness SSM (100 Hz VCTE, kPa, optional); three tick boxes: "Varices on endoscopy (esophageal or gastric)", "Portosystemic collaterals on imaging (CT, MRI or ultrasound)", "Splenomegaly on imaging"; eligible for carvedilol or a non-selective beta-blocker (yes or no, optional). The former inputs "BMI 30 or more" (tick box, id obese) and "Clinical or imaging signs of portal hypertension" (tick box, id signs) are removed; values for those ids are ignored.
+
+ANTICIPATE models (statements 1.14 and 1.16a), calculated when platelets are entered and LSM is 10 kPa or more (ln = natural log; LSM in kPa; platelets ×10⁹/L; probability = 1 / (1 + e^−logit), shown as a whole percent, the unrounded value compared with 0.75):
+
+| Etiology | Model | logit |
+| --- | --- | --- |
+| Viral, alcohol, or MASLD with BMI <30 | ANTICIPATE | −6.3320165 + 3.1001014 × ln(LSM) − 0.020481545 × platelets; platelets above 150 entered as 150 |
+| MASLD with BMI ≥30 | ANTICIPATE-NASH | −3.9529402 + 2.2835809 × ln(LSM) − 0.033777725 × BMI − 0.014490895 × platelets (no platelet cap) |
+| Other | None | "ANTICIPATE is not validated for other etiologies; NICER (needs SSM) is not built in." |
+
+Whenever the probability is calculated: "ANTICIPATE probability of CSPH: X% (75% or more rules in CSPH)." (or "ANTICIPATE-NASH probability of CSPH: X% (75% or more rules in CSPH)."). Sources: [Abraldes JG et al. Hepatology 2016;64:2173-2184 (PMID 27639071)](https://pubmed.ncbi.nlm.nih.gov/27639071/); [Pons M et al. Am J Gastroenterol 2021;116:723-732 (PMID 33982942)](https://pubmed.ncbi.nlm.nih.gov/33982942/).
 
 | Part | Rule | Shown |
 | --- | --- | --- |
 | cACLD | LSM <10 kPa | "cACLD ruled out; negligible 3-year risk of decompensation." |
-| cACLD | LSM <10 kPa and the signs-of-portal-hypertension box ticked | "LSM <10 kPa with clinical or imaging signs of portal hypertension: suspect vascular liver disease (portosinusoidal vascular disorder, PSVD)." |
 | cACLD | LSM 10–15 kPa | "Suggestive of cACLD." |
 | cACLD | LSM >15 kPa | "Highly suggestive of cACLD." |
 | cACLD | LSM ≥10 kPa | "Repeat fasting LSM to confirm." |
-| CSPH ruled in | LSM ≥25 kPa with viral, alcohol, or MASLD without BMI ≥30; or SSM >55 kPa (any etiology); and the rule-out is not met | "CSPH ruled in." |
-| CSPH ruled out | LSM ≤15 kPa and platelets ≥150, and SSM not >55 kPa | "CSPH ruled out; repeat LSM in 12 months." |
-| Discordant results | LSM ≤15 kPa and platelets ≥150, and SSM >55 kPa | "Discordant results: rule-out (LSM 15 or less and platelets 150 or more) and SSM >55 kPa both met. Consider HVPG or specialist review." No CSPH conclusion and no treatment line |
+| Suspect vascular liver disease (band, level high) | LSM <10 kPa and any of the three tick boxes (varices, collaterals, splenomegaly) ticked (statement 1.6) | "LSM <10 kPa with clinical or imaging signs of portal hypertension: suspect vascular liver disease (portosinusoidal vascular disorder, PSVD)." and "The CSPH rules for cACLD do not apply." No treatment line and no ANTICIPATE |
+| CSPH ruled in | Any of: LSM ≥25 kPa with viral, alcohol, or MASLD with BMI <30 (statement 1.16b; unchanged); ANTICIPATE or ANTICIPATE-NASH ≥75%; SSM >55 kPa (any etiology); varices on endoscopy or portosystemic collaterals on imaging with LSM ≥10 kPa (Fig. 2, statement 3.2d; even if the rule-out is met); and not discordant | "CSPH ruled in." |
+| CSPH ruled out | LSM ≤15 kPa and platelets ≥150, and no rule-in criterion | "CSPH ruled out; repeat LSM in 12 months." |
+| Discordant results | LSM ≤15 kPa and platelets ≥150, together with ANTICIPATE ≥75% or SSM >55 kPa, with no varices and no collaterals | "Discordant results: rule-out (LSM 15 or less and platelets 150 or more) and a rule-in criterion both met. Consider HVPG or specialist review." No CSPH conclusion and no treatment line |
 | CSPH indeterminate | None of the above | "CSPH indeterminate: repeat non-invasive tests in 12 months or add SSM." |
+| ANTICIPATE | Probability calculated (above) | "ANTICIPATE probability of CSPH: X% (75% or more rules in CSPH)." or "ANTICIPATE-NASH probability of CSPH: X% (75% or more rules in CSPH)." |
+| Varices or collaterals | Varices or collaterals ticked, LSM ≥10 kPa | "Varices and collaterals are generally signs of CSPH but may persist after the etiology is cured or controlled despite resolution of CSPH." Splenomegaly alone does not rule in CSPH |
 | Other etiology | Other, LSM ≥25 kPa | "LSM 25 kPa or more suggests CSPH, but this rule is validated only in viral, alcohol and non-obese MASLD; confirm with SSM or HVPG." |
-| Obese MASLD | MASLD with BMI ≥30 | "Obese MASLD: the LSM rule for CSPH does not apply; use ANTICIPATE-NASH or NICER (probability 75% or more), not built in." |
+| Other etiology | Other, LSM ≥10 kPa | "ANTICIPATE is not validated for other etiologies; NICER (needs SSM) is not built in." |
+| Obese MASLD | MASLD with BMI ≥30, LSM ≥10 kPa | "Obese MASLD (BMI 30 or more): the LSM 25 kPa rule does not apply; ANTICIPATE-NASH is used instead." followed by "Enter platelets to calculate it." when platelets are missing |
 | Treatment | CSPH ruled in | "Start a non-selective beta-blocker, preferably carvedilol." |
 | Screening endoscopy | Always | "Screening endoscopy only if not eligible for carvedilol or a non-selective beta-blocker; patients on these drugs do not need screening endoscopy." |
 | Screening endoscopy | LSM <20 kPa and platelets ≥150 (Baveno VI criteria), or SSM <40 kPa | "If not eligible: screening endoscopy can be avoided (LSM <20 kPa and platelets ≥150, Baveno VI criteria; or SSM <40 kPa)." |
 | Screening endoscopy | Eligible = no, and the line above does not apply | "Not eligible: screening endoscopy. No varices: repeat upper endoscopy in 2 years (active etiology) or 3 years (etiology removed or suppressed)." |
 | Rule of five | Always | "Rule of five: LSM 10, 15, 20, 25 kPa = progressively higher risk of decompensation and liver-related death." plus the highest of 10, 15, 20, 25 kPa reached ("This LSM: ≥15 kPa"), or "This LSM: below 10 kPa" |
 
-Band: CSPH ruled in (high), CSPH ruled out (low), CSPH indeterminate (intermediate) or Discordant results (intermediate). Display: "LSM X kPa: [cACLD text]" and the band.
+Order of lines in the CSPH section: the band line, the ANTICIPATE line, the obese MASLD line, the other-etiology lines, the varices and collaterals line. With LSM <10 kPa and no tick box ticked, the CSPH rules apply as before (rule-out, SSM >55 kPa).
+
+Band: CSPH ruled in (high), CSPH ruled out (low), CSPH indeterminate (intermediate), Discordant results (intermediate) or Suspect vascular liver disease (high). Display: "LSM X kPa: [cACLD text]" and the band. Breakdown rows: CSPH ruled in by LSM ≥25 kPa; "ANTICIPATE (or ANTICIPATE-NASH) probability 75% or more" ("79%: Yes", "71%: No", "Needs platelets" or "Not applicable"); CSPH ruled in by SSM >55 kPa; "Varices on endoscopy"; "Portosystemic collaterals on imaging"; CSPH ruled out; screening endoscopy avoidable. The copy text adds the probability when it is calculated, for example "; ANTICIPATE 79%". Rounding line: "Rules applied to the values as entered. ANTICIPATE probability shown as a whole percent; the 75% cut-off is applied to the unrounded value."
 
 Notes always shown: "Repeat non-invasive tests every 12 months in cACLD; the most recent value guides decisions." and "Stages of cirrhosis (Baveno VIII): compensated without or with CSPH; decompensated (overt ascites, variceal bleeding, overt HE grade 2 or more); further decompensation; recompensation (etiology cured, controlled or suppressed; no ascites off diuretics; no overt HE off prophylaxis; no variceal rebleeding; for 6 months or more; Child-Pugh A5/A6)."
 
@@ -2376,16 +2393,29 @@ Every result below was computed with an independent reference implementation of 
 | King's (non-acetaminophen) | INR 4.0, age 45, bilirubin 20 mg/dL | Criteria met (3 of 5) |
 | Baveno VIII | LSM 12 kPa, platelets 160, any etiology | Suggestive of cACLD; CSPH ruled out |
 | Baveno VIII | LSM 27 kPa, platelets 90, viral | CSPH ruled in |
-| Baveno VIII | LSM 27 kPa, MASLD, BMI 30 or more | CSPH indeterminate (obese MASLD line shown) |
+| Baveno VIII | LSM 27 kPa, MASLD, BMI 32, no platelets | CSPH indeterminate (obese MASLD line with "Enter platelets to calculate it.") |
 | Baveno VIII | LSM 18 kPa, SSM 60 kPa, any etiology | CSPH ruled in |
 | Baveno VIII | LSM 18 kPa, platelets 160, SSM 35 kPa, any etiology | CSPH indeterminate; screening endoscopy can be avoided if not eligible for a non-selective beta-blocker |
-| Baveno VIII | LSM 27 kPa, MASLD without BMI ≥30 | CSPH ruled in |
+| Baveno VIII | LSM 27 kPa, MASLD, BMI 25 | CSPH ruled in |
 | Baveno VIII | LSM 27 kPa, other etiology, no platelets or SSM | CSPH indeterminate, with the other-etiology line |
-| Baveno VIII | LSM 9.9 kPa, platelets 200 | cACLD ruled out; CSPH ruled out; PSVD line only with the signs-of-portal-hypertension box ticked |
+| Baveno VIII | LSM 9.9 kPa, platelets 200 | cACLD ruled out; CSPH ruled out |
 | Baveno VIII | LSM 15 kPa, platelets 150 | CSPH ruled out; LSM 15.1 kPa, platelets 150: indeterminate |
 | Baveno VIII | LSM 12 kPa, platelets 160, SSM 56 kPa | Discordant results (no CSPH conclusion, no treatment line); SSM 55 kPa: ruled out |
 | Baveno VIII | LSM 19.9 kPa, platelets 150, not eligible | Screening endoscopy can be avoided; LSM 20 kPa, platelets 150, not eligible: screening endoscopy |
 | Baveno VIII | LSM 22 kPa, SSM 39.9 kPa | Screening endoscopy can be avoided; SSM 40 kPa: not |
+| Baveno VIII | Viral, LSM 20 kPa, platelets 100 | ANTICIPATE 71%; CSPH indeterminate |
+| Baveno VIII | Viral, LSM 20 kPa, platelets 80 | ANTICIPATE 79%; CSPH ruled in |
+| Baveno VIII | Viral, LSM 18 kPa, platelets 60 | ANTICIPATE 80%; CSPH ruled in |
+| Baveno VIII | Viral, LSM 25 kPa, platelets 200 | ANTICIPATE 64% (platelets capped at 150); CSPH ruled in by LSM ≥25 kPa |
+| Baveno VIII | MASLD, BMI 35, LSM 25 kPa, platelets 100 | ANTICIPATE-NASH 68%; CSPH indeterminate |
+| Baveno VIII | MASLD, BMI 32, LSM 25 kPa, platelets 80 | ANTICIPATE-NASH 76%; CSPH ruled in |
+| Baveno VIII | MASLD, BMI 28, LSM 25 kPa, platelets 100 | ANTICIPATE 83%; CSPH ruled in |
+| Baveno VIII | Other, LSM 25 kPa, platelets 80 | No model; CSPH indeterminate; other-etiology line shown |
+| Baveno VIII | Alcohol, LSM 14 kPa, platelets 160, varices ticked | CSPH ruled in (not discordant); varices and collaterals line shown |
+| Baveno VIII | Viral, LSM 12 kPa, collaterals ticked | CSPH ruled in |
+| Baveno VIII | LSM 8 kPa, splenomegaly ticked | Suspect vascular liver disease; no treatment line |
+| Baveno VIII | LSM 8 kPa, varices ticked | Suspect vascular liver disease (not CSPH ruled in) |
+| Baveno VIII | LSM 15 kPa, platelets 150, SSM 60 kPa | Discordant results (unchanged) |
 | Old id baveno7 | Link #/calc/baveno7 | Opens the Baveno VIII calculator |
 
 FibroScan (B3.20) test vectors:
@@ -2797,6 +2827,7 @@ Primary guidelines and papers behind Part B. Claude Code shows the relevant one 
 | Acute-on-chronic liver failure (B3.17, B3.21, B7.20) | [EASL Clinical Practice Guidelines on acute-on-chronic liver failure. J Hepatol 2023 (PMID 37364789)](https://pubmed.ncbi.nlm.nih.gov/37364789/); [Bajaj JS et al. ACG Clinical Guideline: acute-on-chronic liver failure. Am J Gastroenterol 2022 (PMID 35006099)](https://pubmed.ncbi.nlm.nih.gov/35006099/); [Moreau R et al. CANONIC. Gastroenterology 2013 (PMID 23474284)](https://pubmed.ncbi.nlm.nih.gov/23474284/); [Jalan R et al. CLIF-C ACLF score. J Hepatol 2014 (PMID 24950482)](https://pubmed.ncbi.nlm.nih.gov/24950482/); [Gustot T et al. Clinical course of ACLF. Hepatology 2015 (PMID 25877702)](https://pubmed.ncbi.nlm.nih.gov/25877702/); [Artru F et al. Transplant in ACLF grade 3. J Hepatol 2017 (PMID 28645736)](https://pubmed.ncbi.nlm.nih.gov/28645736/); [Engelmann C et al. GRAFT. J Hepatol 2021 (PMID 34364917)](https://pubmed.ncbi.nlm.nih.gov/34364917/); [Wong F et al. CONFIRM. NEJM 2021 (PMID 33657294)](https://pubmed.ncbi.nlm.nih.gov/33657294/); [Engelmann C et al. CLIF-C ACLF futility threshold. Crit Care 2018 (PMID 30305132)](https://pubmed.ncbi.nlm.nih.gov/30305132/) |
 | Classification cards (B6.9 to B6.22) | Hirano 2013 (PMID 22619364); Burgess 2017 (PMID 27464708); Sano 2016 (PMID 26927367); Kudo 1996 (PMID 8836710); Haggitt 1985 (PMID 4007423); Kikuchi 1995 (PMID 7497841); Hashiguchi, JSCCR 2019, Int J Clin Oncol 2020 (PMID 31203527); Sarin 1992 (PMID 1446890); Hill 1996 (PMID 8934159); Siewert 1998 (PMID 9823902); Spigelman 1989 (PMID 2571019); Syngal, ACG 2015 (PMID 25645574); Rugge 2007 (PMID 17142647); Capelle 2010 (PMID 20381801); Dinis-Ribeiro, MAPS III 2025 (PMID 40112834); Oberhuber 1999 (PMID 10524652); Hawkins, ASCRS 2024 (PMID 38294832); Bismuth 1975 (PMID 1079096); Bismuth 1992 (PMID 1309988); Strasberg 1995 (PMID 8000648). Each links to https://pubmed.ncbi.nlm.nih.gov/PMID/ |
 | Motility (B10) | [Yadlapati R et al. Chicago Classification v4.0. Neurogastroenterol Motil 2021 (PMID 33373111)](https://pubmed.ncbi.nlm.nih.gov/33373111/); [Eckardt VF et al. Gastroenterology 1992 (PMID 1451966)](https://pubmed.ncbi.nlm.nih.gov/1451966/); [Carrington EV et al. London classification. Neurogastroenterol Motil 2020 (PMID 31407463)](https://pubmed.ncbi.nlm.nih.gov/31407463/) |
+| ANTICIPATE models (B3.19) | [Abraldes JG et al. Hepatology 2016;64:2173-2184 (PMID 27639071)](https://pubmed.ncbi.nlm.nih.gov/27639071/); [Pons M et al. Am J Gastroenterol 2021;116:723-732 (PMID 33982942)](https://pubmed.ncbi.nlm.nih.gov/33982942/) |
 | Hosting | [GitHub Pages availability](https://GitHub.com/apps/github-pages) |
 | Claude Code on the web | [Claude Code docs: cloud sessions](https://code.claude.com/docs/en/web-quickstart.md) |
 

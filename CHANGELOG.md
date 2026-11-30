@@ -2,6 +2,18 @@
 
 All notable changes to GI Toolkit. Clinical content comes only from SPEC.md.
 
+## 0.16.0 (2026-11-30)
+
+Baveno VIII calculator fixes (id baveno8; SPEC.md B3.19, B8.3 and B9 updated). Source: Baveno VIII (J Hepatol 2026;85:993-1018) statements 1.6, 1.14, 1.16, 3.2d and Fig. 2.
+- LSM 25 kPa rule unchanged (viral, alcohol, MASLD with BMI under 30; statement 1.16b).
+- Inputs: "BMI 30 or more" tick box replaced by a BMI number (kg/m², 10 to 80), shown and required only for MASLD (obese = BMI 30 or more). "Clinical or imaging signs of portal hypertension" replaced by three tick boxes: varices on endoscopy, portosystemic collaterals on imaging, splenomegaly on imaging. Values for the old ids (obese, signs) are ignored. Use line adds "For compensated patients only (no current or past ascites, variceal bleeding or overt hepatic encephalopathy)."
+- ANTICIPATE (viral, alcohol, MASLD with BMI under 30; platelets capped at 150) and ANTICIPATE-NASH (MASLD with BMI 30 or more) probability of CSPH, calculated with platelets and LSM 10 kPa or more; 75% or more (unrounded) rules in CSPH; shown as a whole percent with the line "ANTICIPATE probability of CSPH: X% (75% or more rules in CSPH)." Other etiology: "ANTICIPATE is not validated for other etiologies; NICER (needs SSM) is not built in." References: Abraldes 2016 (PMID 27639071), Pons 2021 (PMID 33982942).
+- Varices or collaterals with LSM 10 kPa or more rule in CSPH, even when the rule-out is met, with the persistence line; splenomegaly alone does not.
+- CSPH ruled in by any of LSM 25 kPa (applicable etiologies), ANTICIPATE 75% or more, SSM >55 kPa, varices, collaterals. Discordant: rule-out with ANTICIPATE 75% or more or SSM >55 kPa and no varices or collaterals; text now "rule-out ... and a rule-in criterion both met". Obese MASLD line: "Obese MASLD (BMI 30 or more): the LSM 25 kPa rule does not apply; ANTICIPATE-NASH is used instead." plus "Enter platelets to calculate it." when platelets are missing.
+- LSM under 10 kPa with any of the three boxes: band "Suspect vascular liver disease" (high) with the PSVD line and "The CSPH rules for cACLD do not apply."; no treatment line, no ANTICIPATE (statement 1.6).
+- Breakdown adds the ANTICIPATE row, varices and collaterals; the copy text adds the probability.
+- Tests: every worked example (71%, 79%, 80%, 64% capped, ANTICIPATE-NASH 68% and 76%, ANTICIPATE 83% at BMI 28, other etiology, varices with the rule-out, collaterals, vascular liver disease at LSM 8), the unrounded 75% cut-off, the formulas, and the unchanged discordant example.
+
 ## 0.15.0 (2026-11-29)
 
 Classification images and diagrams (new SPEC.md Part B11; B1.3 file list updated). No score, band or action changed.

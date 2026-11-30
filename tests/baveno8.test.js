@@ -3,12 +3,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import bav, { baveno8, TEXT, ETIOLOGIES } from "../js/calculators/liver/baveno8.js";
+import bav, { baveno8, TEXT, ETIOLOGIES, anticipate, anticipateNash } from "../js/calculators/liver/baveno8.js";
 import { findItem, hrefFor, search, REDIRECTS } from "../js/registry.js";
 import { calc } from "./helpers.js";
+import { evaluate } from "../js/engine.js";
 
 const ALL = ETIOLOGIES.map(e => e.value);
-const run = raw => calc(bav, raw);
+// MASLD needs a BMI (required input); tests that do not care use 25 (not obese).
+const run = raw => calc(bav, raw.etiology === "masld" && raw.bmi === undefined ? { ...raw, bmi: 25 } : raw);
 const lines = (interp, title) => interp.sections.find(s => s.title === title).lines;
 
 // ---------- clinical owner test vectors (B8.3) ----------
@@ -32,17 +34,25 @@ test("B8.3: LSM 27, platelets 90, viral → CSPH ruled in; start a non-selective
   assert.equal(interp.action, "Start a non-selective beta-blocker, preferably carvedilol.");
 });
 
-test("B8.3: LSM 27, MASLD with BMI 30 or more → indeterminate, with the obese MASLD line", () => {
-  const { result, interp } = run({ lsm: 27, etiology: "masld", obese: true });
+test("B8.3: LSM 27, MASLD, BMI 32, no platelets → indeterminate, with the obese MASLD line and 'Enter platelets to calculate it.'", () => {
+  const { result, interp } = run({ lsm: 27, etiology: "masld", bmi: 32 });
   assert.equal(result.lsmRuleApplies, false);
   assert.equal(interp.band, "CSPH indeterminate");
-  assert.deepEqual(lines(interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.obese]);
-  assert.equal(TEXT.obese, "Obese MASLD: the LSM rule for CSPH does not apply; use ANTICIPATE-NASH or NICER (probability 75% or more), not built in.");
+  assert.deepEqual(lines(interp, "CSPH indeterminate"), [TEXT.indeterminate, `${TEXT.obese} ${TEXT.enterPlatelets}`]);
+  assert.equal(TEXT.obese, "Obese MASLD (BMI 30 or more): the LSM 25 kPa rule does not apply; ANTICIPATE-NASH is used instead.");
+  assert.equal(TEXT.enterPlatelets, "Enter platelets to calculate it.");
+  // With platelets: no "Enter platelets" and the ANTICIPATE-NASH line.
+  const withPlt = lines(run({ lsm: 27, etiology: "masld", bmi: 32, plt: 140 }).interp, "CSPH indeterminate");
+  assert.ok(withPlt.includes(TEXT.obese));
+  assert.ok(withPlt.some(l => l.startsWith("ANTICIPATE-NASH probability of CSPH: ")));
+  // BMI exactly 30 is obese.
+  assert.equal(run({ lsm: 27, etiology: "masld", bmi: 30 }).result.obeseMasld, true);
+  assert.equal(run({ lsm: 27, etiology: "masld", bmi: 29.9 }).result.obeseMasld, false);
 });
 
 test("B8.3: LSM 18, SSM 60 → CSPH ruled in (every etiology, including obese MASLD)", () => {
   for (const etiology of ALL) assert.equal(run({ lsm: 18, ssm: 60, etiology }).interp.band, "CSPH ruled in", etiology);
-  assert.equal(run({ lsm: 18, ssm: 60, etiology: "masld", obese: true }).interp.band, "CSPH ruled in");
+  assert.equal(run({ lsm: 18, ssm: 60, etiology: "masld", bmi: 35 }).interp.band, "CSPH ruled in");
 });
 
 test("B8.3: LSM 18, platelets 160, SSM 35 → indeterminate; screening endoscopy avoidable if not eligible (every etiology)", () => {
@@ -79,7 +89,7 @@ test("CSPH ruled in by LSM ≥25 for viral, alcohol and non-obese MASLD; not for
     assert.equal(run({ lsm: 24.9, etiology }).interp.band, "CSPH indeterminate", etiology);
   }
   assert.equal(run({ lsm: 27, etiology: "other" }).interp.band, "CSPH indeterminate");
-  assert.equal(run({ lsm: 40, etiology: "masld", obese: true }).interp.band, "CSPH indeterminate");
+  assert.equal(run({ lsm: 40, etiology: "masld", bmi: 32 }).interp.band, "CSPH indeterminate");
 });
 
 test("CSPH ruled in by SSM >55 kPa (55 is not)", () => {
@@ -99,35 +109,45 @@ test("B8.3: rule-out and SSM >55 both met → discordant results, no CSPH conclu
     const { result, interp } = run({ lsm: 12, plt: 160, ssm: 56, etiology });
     assert.equal(result.csph, "discordant", etiology);
     assert.equal(interp.band, "Discordant results");
-    assert.deepEqual(lines(interp, "Discordant results"), [TEXT.discordant]);
+    assert.equal(lines(interp, "Discordant results")[0], TEXT.discordant);
     assert.equal(interp.action, undefined);
     assert.ok(!JSON.stringify(interp).includes("CSPH ruled"), "no CSPH conclusion");
     assert.ok(!JSON.stringify(interp).includes(TEXT.treat), "no treatment line");
   }
-  assert.equal(TEXT.discordant, "Discordant results: rule-out (LSM 15 or less and platelets 150 or more) and SSM >55 kPa both met. Consider HVPG or specialist review.");
+  assert.equal(TEXT.discordant, "Discordant results: rule-out (LSM 15 or less and platelets 150 or more) and a rule-in criterion both met. Consider HVPG or specialist review.");
   assert.equal(run({ lsm: 12, plt: 160, ssm: 55, etiology: "viral" }).interp.band, "CSPH ruled out");
   // SSM >55 without the rule-out: ruled in.
   assert.equal(run({ lsm: 15.1, plt: 160, ssm: 56, etiology: "viral" }).interp.band, "CSPH ruled in");
   assert.equal(run({ lsm: 12, plt: 149, ssm: 56, etiology: "viral" }).interp.band, "CSPH ruled in");
 });
 
-test("PSVD line only when LSM <10 kPa and the signs-of-portal-hypertension box is ticked", () => {
-  const c = raw => lines(run({ etiology: "viral", ...raw }).interp, "cACLD");
-  assert.deepEqual(c({ lsm: 9.9 }), [TEXT.cacldOut]);
-  assert.deepEqual(c({ lsm: 9.9, signs: true }), [TEXT.cacldOut, TEXT.psvd]);
-  assert.deepEqual(c({ lsm: 10, signs: true }), [TEXT.suggestive, TEXT.repeatFasting]);
-  assert.equal(bav.inputs.find(i => i.id === "signs").label, "Clinical or imaging signs of portal hypertension (varices, collaterals, splenomegaly, ascites)");
+test("LSM <10 kPa with varices, collaterals or splenomegaly: suspect vascular liver disease (statement 1.6); no box: as before", () => {
+  for (const box of ["varices", "collaterals", "splenomegaly"]) {
+    const { result, interp } = run({ lsm: 9.9, etiology: "viral", plt: 200, [box]: true });
+    assert.equal(result.csph, "vascular", box);
+    assert.equal(interp.band, "Suspect vascular liver disease");
+    assert.equal(interp.level, "high");
+    assert.deepEqual(lines(interp, "Suspect vascular liver disease"), [TEXT.psvd, TEXT.noCacldRules]);
+    assert.equal(interp.action, undefined, "no treatment line");
+    assert.ok(!JSON.stringify(interp).includes("ANTICIPATE"), "no ANTICIPATE");
+  }
+  assert.equal(TEXT.noCacldRules, "The CSPH rules for cACLD do not apply.");
+  assert.equal(run({ lsm: 9.9, etiology: "viral", plt: 200 }).interp.band, "CSPH ruled out");
+  assert.deepEqual(lines(run({ lsm: 9.9, etiology: "viral" }).interp, "cACLD"), [TEXT.cacldOut]);
+  assert.deepEqual(bav.inputs.filter(i => i.type === "checkbox").map(i => i.label), [
+    "Varices on endoscopy (esophageal or gastric)", "Portosystemic collaterals on imaging (CT, MRI or ultrasound)", "Splenomegaly on imaging"]);
 });
 
 test("other etiology with LSM 25 kPa or more: indeterminate with the validation line; not shown below 25 or for other etiologies", () => {
   const { interp } = run({ lsm: 27, etiology: "other" });
   assert.equal(interp.band, "CSPH indeterminate");
-  assert.deepEqual(lines(interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.other]);
+  assert.deepEqual(lines(interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.other, TEXT.otherModel]);
   assert.equal(TEXT.other, "LSM 25 kPa or more suggests CSPH, but this rule is validated only in viral, alcohol and non-obese MASLD; confirm with SSM or HVPG.");
-  assert.deepEqual(lines(run({ lsm: 24.9, etiology: "other" }).interp, "CSPH indeterminate"), [TEXT.indeterminate]);
+  assert.deepEqual(lines(run({ lsm: 24.9, etiology: "other" }).interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.otherModel]);
+  assert.deepEqual(lines(run({ lsm: 9.9, etiology: "other" }).interp, "CSPH indeterminate"), [TEXT.indeterminate]);
   assert.ok(!JSON.stringify(run({ lsm: 27, etiology: "viral" }).interp).includes(TEXT.other));
   // SSM >55 still rules in for other etiology, with the line.
-  assert.deepEqual(lines(run({ lsm: 27, ssm: 60, etiology: "other" }).interp, "CSPH ruled in"), [TEXT.csphIn, TEXT.other]);
+  assert.deepEqual(lines(run({ lsm: 27, ssm: 60, etiology: "other" }).interp, "CSPH ruled in"), [TEXT.csphIn, TEXT.other, TEXT.otherModel]);
 });
 
 test("B8.3: screening endoscopy avoidable at LSM <20 and platelets ≥150 (Baveno VI criteria) or SSM <40", () => {
@@ -168,14 +188,20 @@ test("notes always shown: repeat non-invasive tests every 12 months, and the sta
   assert.ok(TEXT.stages.includes("for 6 months or more; Child-Pugh A5/A6"));
 });
 
-test("inputs: BMI 30 or more shown only for MASLD; platelets, SSM and eligibility are optional", () => {
-  const obese = bav.inputs.find(i => i.id === "obese");
-  assert.equal(obese.showIf({ etiology: "masld" }), true);
-  for (const e of ["viral", "alcohol", "other"]) assert.equal(obese.showIf({ etiology: e }), false);
+test("inputs: BMI (kg/m², 10 to 80) shown and required only for MASLD; platelets, SSM and eligibility optional; old ids ignored", () => {
+  const bmi = bav.inputs.find(i => i.id === "bmi");
+  assert.deepEqual([bmi.type, bmi.unit, bmi.min, bmi.max, bmi.optional], ["number", "kg/m²", 10, 80, undefined]);
+  assert.equal(bmi.showIf({ etiology: "masld" }), true);
+  for (const e of ["viral", "alcohol", "other"]) assert.equal(bmi.showIf({ etiology: e }), false);
+  assert.ok(evaluate(bav, { lsm: 20, etiology: "masld" }).missing.includes("BMI"), "BMI required for MASLD");
+  assert.deepEqual(evaluate(bav, { lsm: 20, etiology: "viral" }).missing, []);
   for (const id of ["plt", "ssm", "eligible"]) assert.equal(bav.inputs.find(i => i.id === id).optional, true, id);
+  assert.ok(!bav.inputs.some(i => i.id === "obese" || i.id === "signs"));
   assert.deepEqual(ETIOLOGIES.map(e => e.label), ["Viral", "Alcohol", "MASLD", "Other"]);
-  // The hidden BMI box is ignored for other etiologies.
-  assert.equal(run({ lsm: 27, etiology: "viral", obese: true }).interp.band, "CSPH ruled in");
+  // Saved values for the old ids obese and signs are ignored.
+  assert.equal(run({ lsm: 27, etiology: "masld", bmi: 25, obese: true }).interp.band, "CSPH ruled in");
+  assert.equal(run({ lsm: 9.9, etiology: "viral", signs: true }).interp.band, "CSPH indeterminate");
+  assert.ok(bav.use.endsWith("For compensated patients only (no current or past ascites, variceal bleeding or overt hepatic encephalopathy)."));
 });
 
 test("pure rules agree with the calculator", () => {
@@ -212,4 +238,128 @@ test("PSVD is spelled 'portosinusoidal vascular disorder' everywhere (Baveno VII
   const files = ["js", "content"].flatMap(d => walk(join(ROOT, d))).concat([join(ROOT, "SPEC.md")]);
   assert.deepEqual(files.filter(f => /porto-sinusoidal/i.test(readFileSync(f, "utf8"))).map(f => f.slice(ROOT.length)), []);
   assert.ok(readFileSync(join(ROOT, "SPEC.md"), "utf8").includes("portosinusoidal vascular disorder, PSVD"));
+});
+
+// ---------- ANTICIPATE and ANTICIPATE-NASH (statements 1.14, 1.16a), varices and collaterals (Fig. 2, statement 3.2d) ----------
+
+const model = interp => interp.sections[1].lines.find(l => /^ANTICIPATE/.test(l));
+
+test("ANTICIPATE worked examples (viral): 71% indeterminate, 79% ruled in, 80% ruled in, 64% with platelets capped and ruled in by LSM ≥25", () => {
+  const cases = [
+    [{ lsm: 20, plt: 100 }, 71, "CSPH indeterminate"],
+    [{ lsm: 20, plt: 80 }, 79, "CSPH ruled in"],
+    [{ lsm: 18, plt: 60 }, 80, "CSPH ruled in"],
+    [{ lsm: 25, plt: 200 }, 64, "CSPH ruled in"]
+  ];
+  for (const [raw, p, band] of cases) {
+    const { result, interp } = run({ etiology: "viral", ...raw });
+    assert.equal(result.model, "ANTICIPATE");
+    assert.equal(Math.round(result.prob * 100), p, JSON.stringify(raw));
+    assert.equal(interp.band, band, JSON.stringify(raw));
+    assert.equal(model(interp), `ANTICIPATE probability of CSPH: ${p}% (75% or more rules in CSPH).`);
+    assert.ok(interp.copy.endsWith(`; ANTICIPATE ${p}%`));
+  }
+  // LSM 25, platelets 200: platelets enter as 150; ruled in by LSM ≥25, not by the model.
+  const r = run({ etiology: "viral", lsm: 25, plt: 200 }).result;
+  assert.equal(r.prob, anticipate(25, 150));
+  assert.deepEqual([r.inByLsm, r.inByModel], [true, false]);
+  assert.equal(run({ etiology: "viral", lsm: 20, plt: 80 }).result.breakdown[1].value, "79%: Yes");
+  assert.equal(run({ etiology: "viral", lsm: 20, plt: 100 }).result.breakdown[1].value, "71%: No");
+});
+
+test("ANTICIPATE formula: logit = −6.3320165 + 3.1001014 × ln(LSM) − 0.020481545 × min(platelets, 150)", () => {
+  const logit = -6.3320165 + 3.1001014 * Math.log(20) - 0.020481545 * 100;
+  assert.equal(anticipate(20, 100), 1 / (1 + Math.exp(-logit)));
+  assert.equal(anticipate(20, 400), anticipate(20, 150));
+});
+
+test("ANTICIPATE-NASH worked examples: MASLD BMI 35 → 68% indeterminate; BMI 32 → 76% ruled in; BMI 28 uses ANTICIPATE → 83% ruled in", () => {
+  let o = run({ etiology: "masld", bmi: 35, lsm: 25, plt: 100 });
+  assert.equal(o.result.model, "ANTICIPATE-NASH");
+  assert.equal(Math.round(o.result.prob * 100), 68);
+  assert.equal(o.interp.band, "CSPH indeterminate");
+  assert.equal(model(o.interp), "ANTICIPATE-NASH probability of CSPH: 68% (75% or more rules in CSPH).");
+  assert.deepEqual(o.interp.sections[1].lines, [TEXT.indeterminate, model(o.interp), TEXT.obese]);
+  o = run({ etiology: "masld", bmi: 32, lsm: 25, plt: 80 });
+  assert.equal(Math.round(o.result.prob * 100), 76);
+  assert.equal(o.interp.band, "CSPH ruled in");
+  assert.ok(o.interp.copy.endsWith("; ANTICIPATE-NASH 76%"));
+  o = run({ etiology: "masld", bmi: 28, lsm: 25, plt: 100 });
+  assert.equal(o.result.model, "ANTICIPATE");
+  assert.equal(Math.round(o.result.prob * 100), 83);
+  assert.equal(o.interp.band, "CSPH ruled in");
+  // ANTICIPATE-NASH has no platelet cap.
+  assert.ok(anticipateNash(25, 32, 200) < anticipateNash(25, 32, 150));
+  const logit = -3.9529402 + 2.2835809 * Math.log(25) - 0.033777725 * 35 - 0.014490895 * 100;
+  assert.equal(anticipateNash(25, 35, 100), 1 / (1 + Math.exp(-logit)));
+});
+
+test("the 75% cut-off uses the unrounded probability", () => {
+  // Find an LSM where ANTICIPATE rounds to 75% but is below 0.75, and one just at or above 0.75.
+  let lo = null, hi = null;
+  for (let l = 1000; l <= 4000; l++) {
+    const p = anticipate(l / 100, 80);
+    if (p < 0.75 && Math.round(p * 100) === 75 && !lo) lo = l / 100;
+    if (p >= 0.75 && !hi) hi = l / 100;
+  }
+  assert.ok(lo && hi);
+  assert.equal(run({ etiology: "viral", lsm: lo, plt: 80 }).interp.band, "CSPH indeterminate");
+  assert.equal(run({ etiology: "viral", lsm: hi, plt: 80 }).interp.band, "CSPH ruled in");
+  assert.equal(TEXT.rounding, "Rules applied to the values as entered. ANTICIPATE probability shown as a whole percent; the 75% cut-off is applied to the unrounded value.");
+});
+
+test("other etiology: no model, indeterminate, other-etiology lines shown", () => {
+  const { result, interp } = run({ etiology: "other", lsm: 25, plt: 80 });
+  assert.equal(result.model, null);
+  assert.equal(result.prob, null);
+  assert.equal(interp.band, "CSPH indeterminate");
+  assert.deepEqual(lines(interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.other, TEXT.otherModel]);
+  assert.equal(TEXT.otherModel, "ANTICIPATE is not validated for other etiologies; NICER (needs SSM) is not built in.");
+  assert.equal(result.breakdown[1].value, "Not applicable");
+});
+
+test("no ANTICIPATE below 10 kPa or without platelets ('Needs platelets')", () => {
+  assert.equal(run({ etiology: "viral", lsm: 9.9, plt: 60 }).result.prob, null);
+  assert.equal(run({ etiology: "viral", lsm: 9.9, plt: 60 }).result.breakdown[1].value, "Not applicable");
+  assert.equal(run({ etiology: "viral", lsm: 20 }).result.breakdown[1].value, "Needs platelets");
+});
+
+test("varices or collaterals with LSM ≥10 kPa rule in CSPH, even with the rule-out met (not discordant); persistence line shown", () => {
+  let o = run({ etiology: "alcohol", lsm: 14, plt: 160, varices: true });
+  assert.equal(o.result.outRule, true);
+  assert.equal(o.interp.band, "CSPH ruled in");
+  assert.ok(lines(o.interp, "CSPH ruled in").includes(TEXT.persist));
+  assert.equal(TEXT.persist, "Varices and collaterals are generally signs of CSPH but may persist after the etiology is cured or controlled despite resolution of CSPH.");
+  assert.equal(o.interp.action, TEXT.treat);
+  o = run({ etiology: "viral", lsm: 12, collaterals: true });
+  assert.equal(o.interp.band, "CSPH ruled in");
+  assert.ok(lines(o.interp, "CSPH ruled in").includes(TEXT.persist));
+  assert.deepEqual(o.result.breakdown.slice(3, 5), [{ item: "Varices on endoscopy", value: "No" }, { item: "Portosystemic collaterals on imaging", value: "Yes" }]);
+  // Varices with the rule-out and SSM >55: still ruled in, not discordant.
+  assert.equal(run({ etiology: "viral", lsm: 12, plt: 160, ssm: 60, varices: true }).interp.band, "CSPH ruled in");
+});
+
+test("splenomegaly alone does not rule in CSPH (LSM ≥10)", () => {
+  assert.equal(run({ etiology: "viral", lsm: 12, plt: 160, splenomegaly: true }).interp.band, "CSPH ruled out");
+  assert.equal(run({ etiology: "viral", lsm: 20, splenomegaly: true }).interp.band, "CSPH indeterminate");
+});
+
+test("LSM 8 with splenomegaly or varices: suspect vascular liver disease, not CSPH ruled in, no treatment line", () => {
+  for (const box of ["splenomegaly", "varices"]) {
+    const { interp } = run({ etiology: "viral", lsm: 8, [box]: true });
+    assert.equal(interp.band, "Suspect vascular liver disease", box);
+    assert.notEqual(interp.band, "CSPH ruled in");
+    assert.equal(interp.action, undefined);
+  }
+});
+
+test("existing discordant example unchanged: LSM 15, platelets 150, SSM 60", () => {
+  const { result, interp } = run({ etiology: "viral", lsm: 15, plt: 150, ssm: 60 });
+  assert.equal(result.inByModel, false);
+  assert.equal(interp.band, "Discordant results");
+  assert.equal(interp.action, undefined);
+});
+
+test("references include ANTICIPATE (Abraldes 2016) and ANTICIPATE-NASH (Pons 2021) with exact PubMed links", () => {
+  assert.deepEqual(bav.references.map(r => r.url), ["https://pubmed.ncbi.nlm.nih.gov/42624290/", "https://pubmed.ncbi.nlm.nih.gov/27639071/", "https://pubmed.ncbi.nlm.nih.gov/33982942/"]);
 });
