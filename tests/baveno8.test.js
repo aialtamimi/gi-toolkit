@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import bav, { baveno8, TEXT, ETIOLOGIES, anticipate, anticipateNash } from "../js/calculators/liver/baveno8.js";
+import bav, { baveno8, TEXT, ETIOLOGIES, anticipate, anticipateNash, action, pct } from "../js/calculators/liver/baveno8.js";
 import { findItem, hrefFor, search, REDIRECTS } from "../js/registry.js";
 import { calc } from "./helpers.js";
 import { evaluate } from "../js/engine.js";
@@ -73,14 +73,15 @@ test("cACLD by LSM: <10 ruled out; 10–15 suggestive; >15 highly suggestive; �
   assert.deepEqual(lines(c(15), "cACLD"), [TEXT.suggestive, TEXT.repeatFasting]);
   assert.deepEqual(lines(c(15.1), "cACLD"), [TEXT.highly, TEXT.repeatFasting]);
   assert.equal(TEXT.cacldOut, "cACLD ruled out; negligible 3-year risk of decompensation.");
-  assert.equal(TEXT.psvd, "LSM <10 kPa with clinical or imaging signs of portal hypertension: suspect vascular liver disease (portosinusoidal vascular disorder, PSVD).");
+  assert.equal(TEXT.psvd, "LSM <10 kPa with signs of portal hypertension (varices, collaterals, splenomegaly or SSM >40 kPa): suspect vascular liver disease (portosinusoidal vascular disorder, PSVD).");
   assert.equal(TEXT.repeatFasting, "Repeat fasting LSM to confirm.");
 });
 
-test("B8.3: LSM 9.9, platelets 200 → cACLD ruled out and CSPH ruled out", () => {
+test("B8.3: LSM 9.9, platelets 200 → band 'cACLD ruled out' (no CSPH result)", () => {
   const { result, interp } = run({ lsm: 9.9, plt: 200, etiology: "alcohol" });
   assert.equal(result.cacld, "out");
-  assert.equal(interp.band, "CSPH ruled out");
+  assert.equal(interp.band, "cACLD ruled out");
+  assert.equal(interp.level, "low");
 });
 
 test("CSPH ruled in by LSM ≥25 for viral, alcohol and non-obese MASLD; not for other etiology or obese MASLD", () => {
@@ -121,33 +122,40 @@ test("B8.3: rule-out and SSM >55 both met → discordant results, no CSPH conclu
   assert.equal(run({ lsm: 12, plt: 149, ssm: 56, etiology: "viral" }).interp.band, "CSPH ruled in");
 });
 
-test("LSM <10 kPa with varices, collaterals or splenomegaly: suspect vascular liver disease (statement 1.6); no box: as before", () => {
-  for (const box of ["varices", "collaterals", "splenomegaly"]) {
-    const { result, interp } = run({ lsm: 9.9, etiology: "viral", plt: 200, [box]: true });
-    assert.equal(result.csph, "vascular", box);
+test("LSM <10 kPa with varices, collaterals, splenomegaly or SSM >40 kPa: suspect vascular liver disease (statements 1.6, 8.44)", () => {
+  for (const extra of [{ varices: true }, { collaterals: true }, { splenomegaly: true }, { ssm: 40.1 }]) {
+    const { result, interp } = run({ lsm: 9.9, etiology: "viral", plt: 200, ...extra });
+    assert.equal(result.csph, "vascular", JSON.stringify(extra));
     assert.equal(interp.band, "Suspect vascular liver disease");
     assert.equal(interp.level, "high");
+    assert.deepEqual(lines(interp, "cACLD"), [TEXT.cacldSigns]);
     assert.deepEqual(lines(interp, "Suspect vascular liver disease"), [TEXT.psvd, TEXT.noCacldRules]);
-    assert.equal(interp.action, undefined, "no treatment line");
-    assert.ok(!JSON.stringify(interp).includes("ANTICIPATE"), "no ANTICIPATE");
+    assert.deepEqual(lines(interp, "Screening endoscopy"), [TEXT.psvdEndo]);
+    assert.equal(interp.action, undefined, "no action line");
+    assert.ok(!JSON.stringify(interp.sections).includes("ANTICIPATE"), "no ANTICIPATE");
   }
+  assert.equal(TEXT.cacldSigns, "LSM <10 kPa, but signs of portal hypertension are present: the negligible-risk rule does not apply.");
   assert.equal(TEXT.noCacldRules, "The CSPH rules for cACLD do not apply.");
-  assert.equal(run({ lsm: 9.9, etiology: "viral", plt: 200 }).interp.band, "CSPH ruled out");
-  assert.deepEqual(lines(run({ lsm: 9.9, etiology: "viral" }).interp, "cACLD"), [TEXT.cacldOut]);
+  assert.equal(TEXT.psvdEndo, "Suspected PSVD: the LSM-based endoscopy criteria do not apply; refer to an expert centre in vascular liver disease.");
+  // SSM exactly 40 and platelets under 150 alone do not trigger it.
+  assert.equal(run({ lsm: 9.9, etiology: "viral", ssm: 40 }).interp.band, "cACLD ruled out");
+  assert.equal(run({ lsm: 9.9, etiology: "viral", plt: 90 }).interp.band, "cACLD ruled out");
   assert.deepEqual(bav.inputs.filter(i => i.type === "checkbox").map(i => i.label), [
     "Varices on endoscopy (esophageal or gastric)", "Portosystemic collaterals on imaging (CT, MRI or ultrasound)", "Splenomegaly on imaging"]);
 });
 
-test("other etiology with LSM 25 kPa or more: indeterminate with the validation line; not shown below 25 or for other etiologies", () => {
-  const { interp } = run({ lsm: 27, etiology: "other" });
-  assert.equal(interp.band, "CSPH indeterminate");
-  assert.deepEqual(lines(interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.other, TEXT.otherModel]);
+test("other etiology: LSM 25 kPa line shown unless the band is 'CSPH probable'; SSM >55 still rules in", () => {
+  // No platelets: indeterminate, enter-platelets line, LSM 25 line.
+  let o = run({ lsm: 27, etiology: "other" });
+  assert.equal(o.interp.band, "CSPH indeterminate");
+  assert.deepEqual(lines(o.interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.enterPlateletsAnticipate, TEXT.other]);
   assert.equal(TEXT.other, "LSM 25 kPa or more suggests CSPH, but this rule is validated only in viral, alcohol and non-obese MASLD; confirm with SSM or HVPG.");
-  assert.deepEqual(lines(run({ lsm: 24.9, etiology: "other" }).interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.otherModel]);
-  assert.deepEqual(lines(run({ lsm: 9.9, etiology: "other" }).interp, "CSPH indeterminate"), [TEXT.indeterminate]);
+  assert.deepEqual(lines(run({ lsm: 24.9, etiology: "other" }).interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.enterPlateletsAnticipate]);
   assert.ok(!JSON.stringify(run({ lsm: 27, etiology: "viral" }).interp).includes(TEXT.other));
-  // SSM >55 still rules in for other etiology, with the line.
-  assert.deepEqual(lines(run({ lsm: 27, ssm: 60, etiology: "other" }).interp, "CSPH ruled in"), [TEXT.csphIn, TEXT.other, TEXT.otherModel]);
+  // SSM >55 rules in for other etiology, with the LSM 25 line.
+  o = run({ lsm: 27, ssm: 60, etiology: "other" });
+  assert.deepEqual(lines(o.interp, "CSPH ruled in"), [TEXT.csphIn, TEXT.enterPlateletsAnticipate, TEXT.other]);
+  assert.ok(!Object.values(TEXT).some(t => /not validated for other etiologies/.test(t)), "0.16.0 line removed");
 });
 
 test("B8.3: screening endoscopy avoidable at LSM <20 and platelets ≥150 (Baveno VI criteria) or SSM <40", () => {
@@ -182,7 +190,8 @@ test("rule of five: the highest of 10, 15, 20, 25 kPa reached", () => {
 
 test("notes always shown: repeat non-invasive tests every 12 months, and the stages of cirrhosis", () => {
   const { interp } = run({ lsm: 12, etiology: "viral" });
-  assert.deepEqual(interp.notes, [TEXT.repeatYearly, TEXT.stages]);
+  assert.deepEqual(interp.notes, [TEXT.repeatYearly, TEXT.stages, TEXT.hcc]);
+  assert.equal(TEXT.hcc, "With HCC and macrovascular invasion, non-invasive tests for CSPH may not apply.");
   assert.equal(TEXT.repeatYearly, "Repeat non-invasive tests every 12 months in cACLD; the most recent value guides decisions.");
   assert.ok(TEXT.stages.startsWith("Stages of cirrhosis (Baveno VIII): compensated without or with CSPH; decompensated (overt ascites, variceal bleeding, overt HE grade 2 or more); further decompensation; recompensation"));
   assert.ok(TEXT.stages.includes("for 6 months or more; Child-Pugh A5/A6"));
@@ -200,7 +209,7 @@ test("inputs: BMI (kg/m², 10 to 80) shown and required only for MASLD; platelet
   assert.deepEqual(ETIOLOGIES.map(e => e.label), ["Viral", "Alcohol", "MASLD", "Other"]);
   // Saved values for the old ids obese and signs are ignored.
   assert.equal(run({ lsm: 27, etiology: "masld", bmi: 25, obese: true }).interp.band, "CSPH ruled in");
-  assert.equal(run({ lsm: 9.9, etiology: "viral", signs: true }).interp.band, "CSPH indeterminate");
+  assert.equal(run({ lsm: 9.9, etiology: "viral", signs: true }).interp.band, "cACLD ruled out");
   assert.ok(bav.use.endsWith("For compensated patients only (no current or past ascites, variceal bleeding or overt hepatic encephalopathy)."));
 });
 
@@ -308,14 +317,14 @@ test("the 75% cut-off uses the unrounded probability", () => {
   assert.equal(TEXT.rounding, "Rules applied to the values as entered. ANTICIPATE probability shown as a whole percent; the 75% cut-off is applied to the unrounded value.");
 });
 
-test("other etiology: no model, indeterminate, other-etiology lines shown", () => {
+test("other etiology, LSM 25, platelets 80: ANTICIPATE (same formula, platelets capped) 88%, CSPH probable", () => {
   const { result, interp } = run({ etiology: "other", lsm: 25, plt: 80 });
-  assert.equal(result.model, null);
-  assert.equal(result.prob, null);
-  assert.equal(interp.band, "CSPH indeterminate");
-  assert.deepEqual(lines(interp, "CSPH indeterminate"), [TEXT.indeterminate, TEXT.other, TEXT.otherModel]);
-  assert.equal(TEXT.otherModel, "ANTICIPATE is not validated for other etiologies; NICER (needs SSM) is not built in.");
-  assert.equal(result.breakdown[1].value, "Not applicable");
+  assert.equal(result.model, "ANTICIPATE");
+  assert.equal(result.prob, anticipate(25, 80));
+  assert.equal(Math.round(result.prob * 100), 88);
+  assert.equal(interp.band, "CSPH probable");
+  assert.equal(result.breakdown[1].value, "88%: Yes");
+  assert.equal(run({ etiology: "other", lsm: 20, plt: 400 }).result.prob, anticipate(20, 150));
 });
 
 test("no ANTICIPATE below 10 kPa or without platelets ('Needs platelets')", () => {
@@ -362,4 +371,102 @@ test("existing discordant example unchanged: LSM 15, platelets 150, SSM 60", () 
 
 test("references include ANTICIPATE (Abraldes 2016) and ANTICIPATE-NASH (Pons 2021) with exact PubMed links", () => {
   assert.deepEqual(bav.references.map(r => r.url), ["https://pubmed.ncbi.nlm.nih.gov/42624290/", "https://pubmed.ncbi.nlm.nih.gov/27639071/", "https://pubmed.ncbi.nlm.nih.gov/33982942/"]);
+});
+
+// ---------- 0.17.0: cACLD ruled out, vascular liver disease, other-etiology ANTICIPATE, not eligible, varices, splenomegaly ----------
+
+const endoSection = interp => interp.sections.find(x => x.title === "Screening endoscopy");
+
+test("viral, LSM 8 (with or without platelets 200 or 120): 'cACLD ruled out', no screening-endoscopy section, no action", () => {
+  for (const extra of [{}, { plt: 200 }, { plt: 120 }]) {
+    const { interp } = run({ etiology: "viral", lsm: 8, ...extra });
+    assert.equal(interp.band, "cACLD ruled out", JSON.stringify(extra));
+    assert.equal(interp.level, "low");
+    assert.deepEqual(lines(interp, "cACLD ruled out"), [TEXT.cacldOutCsph]);
+    assert.equal(endoSection(interp), undefined);
+    assert.equal(interp.action, undefined);
+    assert.ok(!/CSPH ruled|CSPH indeterminate|ANTICIPATE/.test(JSON.stringify(interp.sections)));
+  }
+  assert.equal(TEXT.cacldOutCsph, "The CSPH rules for cACLD do not apply; repeat non-invasive tests according to the etiology.");
+});
+
+test("viral, LSM 8: SSM 60 or 45 → suspect vascular liver disease, no action; SSM 38 → cACLD ruled out", () => {
+  for (const ssm of [60, 45]) {
+    const { interp } = run({ etiology: "viral", lsm: 8, ssm });
+    assert.equal(interp.band, "Suspect vascular liver disease", String(ssm));
+    assert.equal(interp.action, undefined);
+  }
+  assert.equal(run({ etiology: "viral", lsm: 8, ssm: 38 }).interp.band, "cACLD ruled out");
+});
+
+test("other, LSM 8, splenomegaly: suspect vascular liver disease; negligible-risk line replaced; PSVD endoscopy line", () => {
+  const { interp } = run({ etiology: "other", lsm: 8, splenomegaly: true });
+  assert.equal(interp.band, "Suspect vascular liver disease");
+  assert.deepEqual(lines(interp, "cACLD"), [TEXT.cacldSigns]);
+  assert.ok(!JSON.stringify(interp).includes(TEXT.cacldOut));
+  assert.deepEqual(lines(interp, "Screening endoscopy"), [TEXT.psvdEndo]);
+  assert.equal(interp.copy, "Baveno VIII (LSM 8.0 kPa): signs of portal hypertension; Suspect vascular liver disease");
+});
+
+test("other, LSM 25, platelets 105, splenomegaly: CSPH probable, ANTICIPATE 82%, carvedilol-reasonable action, splenomegaly line, no LSM 25 line", () => {
+  const { result, interp } = run({ etiology: "other", lsm: 25, plt: 105, splenomegaly: true });
+  assert.equal(interp.band, "CSPH probable");
+  assert.equal(interp.level, "high");
+  assert.equal(pct(result.prob), 82);
+  assert.deepEqual(lines(interp, "CSPH probable"), ["ANTICIPATE probability of CSPH: 82% (75% or more rules in CSPH).", TEXT.probable, TEXT.splenomegaly]);
+  assert.equal(TEXT.probable, "Statement 1.16a has no etiology limit, but ANTICIPATE was built mainly in viral and alcohol cACLD; confirm with SSM >55 kPa, collaterals on imaging or varices on endoscopy where possible.");
+  assert.equal(interp.action, "Carvedilol is reasonable (preferred non-selective beta-blocker); confirm with SSM >55 kPa, collaterals on imaging or varices on endoscopy where possible.");
+  assert.ok(!JSON.stringify(interp).includes(TEXT.other));
+});
+
+test("other, LSM 25: platelets 130 → indeterminate 73%; with collaterals → ruled in, carvedilol; LSM 30 no platelets → enter-platelets line", () => {
+  let o = run({ etiology: "other", lsm: 25, plt: 130 });
+  assert.equal(o.interp.band, "CSPH indeterminate");
+  assert.equal(pct(o.result.prob), 73);
+  assert.ok(lines(o.interp, "CSPH indeterminate").includes("ANTICIPATE probability of CSPH: 73% (75% or more rules in CSPH)."));
+  o = run({ etiology: "other", lsm: 25, plt: 105, collaterals: true });
+  assert.equal(o.interp.band, "CSPH ruled in");
+  assert.equal(o.interp.action, TEXT.treat);
+  o = run({ etiology: "other", lsm: 30 });
+  assert.equal(o.interp.band, "CSPH indeterminate");
+  assert.ok(lines(o.interp, "CSPH indeterminate").includes("Enter platelets to calculate ANTICIPATE."));
+});
+
+test("not eligible for a beta-blocker (statements 1.19, 3.19): endoscopy and band ligation, or band ligation with varices, or avoid", () => {
+  let o = run({ etiology: "viral", lsm: 20, plt: 80, eligible: "no" });
+  assert.equal(o.interp.band, "CSPH ruled in");
+  assert.equal(o.interp.action, "Not eligible for a beta-blocker: endoscopy to screen for varices; large varices (esophageal or GOV1) need endoscopic band ligation.");
+  assert.ok(!JSON.stringify(o.interp).includes(TEXT.treat));
+  o = run({ etiology: "viral", lsm: 30, varices: true, eligible: "no" });
+  assert.equal(o.interp.band, "CSPH ruled in");
+  assert.equal(o.interp.action, "Not eligible for a beta-blocker: large varices (esophageal or GOV1) need endoscopic band ligation.");
+  assert.deepEqual(lines(o.interp, "Screening endoscopy"), [TEXT.varicesFound, TEXT.notEligibleEvl]);
+  // Statement 1.19: avoidance criteria apply to every non-eligible patient, whatever the CSPH status.
+  o = run({ etiology: "viral", lsm: 18, plt: 160, ssm: 60, eligible: "no" });
+  assert.equal(o.interp.band, "CSPH ruled in");
+  assert.equal(o.interp.action, "Not eligible for a beta-blocker: screening endoscopy can be avoided (LSM <20 kPa and platelets ≥150, or SSM <40 kPa); repeat non-invasive tests in 12 months.");
+  assert.deepEqual(lines(o.interp, "Screening endoscopy"), [TEXT.endoAlways, TEXT.endoAvoid]);
+  assert.ok(!JSON.stringify(o.interp).includes(TEXT.notEligibleScreen) && !JSON.stringify(o.interp).includes(TEXT.endoNeeded), "no conflicting lines");
+  // Eligible yes or not answered: unchanged.
+  for (const eligible of ["yes", undefined]) assert.equal(run({ etiology: "viral", lsm: 20, plt: 80, ...(eligible ? { eligible } : {}) }).interp.action, TEXT.treat);
+  // CSPH probable, not eligible: same rule.
+  assert.equal(run({ etiology: "other", lsm: 25, plt: 105, eligible: "no" }).interp.action, TEXT.notEligibleScreen);
+  // No action for bands other than ruled in or probable.
+  for (const csph of ["out", "indeterminate", "discordant", "vascular", "cacldOut"]) assert.equal(action({ csph, eligible: "no" }), undefined, csph);
+});
+
+test("varices ticked (LSM ≥10): endoscopy section shows only 'Varices already found', not 'can be avoided'", () => {
+  const { interp } = run({ etiology: "viral", lsm: 14, plt: 160, varices: true });
+  assert.equal(interp.band, "CSPH ruled in");
+  assert.deepEqual(lines(interp, "Screening endoscopy"), ["Varices already found on endoscopy: screening endoscopy not needed."]);
+  assert.ok(!JSON.stringify(interp).includes(TEXT.endoAvoid));
+});
+
+test("SSM rule-in stays strictly above 55 kPa; splenomegaly line does not change the band; discordant unchanged; notes include HCC", () => {
+  assert.equal(run({ etiology: "viral", lsm: 18, plt: 160, ssm: 55 }).interp.band, "CSPH indeterminate");
+  const s = run({ etiology: "viral", lsm: 18, plt: 160, splenomegaly: true }).interp;
+  assert.equal(s.band, "CSPH indeterminate");
+  assert.ok(lines(s, "CSPH indeterminate").includes("Splenomegaly is a non-specific sign of portal hypertension and does not rule in CSPH."));
+  assert.equal(run({ etiology: "viral", lsm: 14, plt: 160, ssm: 60 }).interp.band, "Discordant results");
+  assert.ok(run({ etiology: "viral", lsm: 12 }).interp.notes.includes("With HCC and macrovascular invasion, non-invasive tests for CSPH may not apply."));
 });

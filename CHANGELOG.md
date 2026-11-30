@@ -2,6 +2,18 @@
 
 All notable changes to GI Toolkit. Clinical content comes only from SPEC.md.
 
+## 0.17.0 (2026-11-30)
+
+Baveno VIII calculator fixes (id baveno8; SPEC.md B3.19 and B8.3 updated). Source: Baveno VIII, J Hepatol 2026;85:993-1018. Rules checked by the clinical owner against statements 1.16, 1.19 and 3.19 (the full text could not be opened from this session).
+- LSM under 10 kPa, no signs (statements 1.3, 1.5): new band "cACLD ruled out" (low) with "The CSPH rules for cACLD do not apply; repeat non-invasive tests according to the etiology."; no CSPH result, no ANTICIPATE, no screening-endoscopy section, no action.
+- LSM under 10 kPa with varices, collaterals, splenomegaly or SSM >40 kPa (statements 1.6, 8.44): "Suspect vascular liver disease" (high); the negligible-risk line is replaced; new PSVD line; screening endoscopy only "Suspected PSVD: ... refer to an expert centre in vascular liver disease." (statement 8.48, Fig. 4); no action. Platelets under 150 alone do not trigger it.
+- Other etiology: ANTICIPATE calculated (same formula, platelets capped at 150). 75% or more with no other rule-in criterion gives the new band "CSPH probable" (high) with the statement 1.16a caution line and the action "Carvedilol is reasonable (preferred non-selective beta-blocker); confirm with SSM >55 kPa, collaterals on imaging or varices on endoscopy where possible." Replaces the 0.16.0 line "ANTICIPATE is not validated for other etiologies; NICER (needs SSM) is not built in." (statement 1.16a has no etiology limit; caution from Fig. 1 and RA1.2). Platelets missing: "Enter platelets to calculate ANTICIPATE."
+- Not eligible for a beta-blocker, CSPH ruled in or probable (statements 1.19, 3.19): band ligation for large varices (esophageal or GOV1) when varices are ticked; otherwise "screening endoscopy can be avoided" when LSM <20 kPa and platelets ≥150 or SSM <40 kPa, else endoscopy to screen for varices with the band-ligation line.
+- Varices ticked: screening endoscopy section shows only "Varices already found on endoscopy: screening endoscopy not needed." (plus band ligation when not eligible).
+- Splenomegaly with LSM 10 kPa or more: non-specific sign line; band unchanged. SSM rule-in stays strictly above 55 kPa.
+- New note: "With HCC and macrovascular invasion, non-invasive tests for CSPH may not apply." (statement 1.21). Display and copy text use "signs of portal hypertension" for suspected vascular liver disease.
+- Tests: every new case (19), old-behaviour tests updated.
+
 ## 0.16.0 (2026-11-30)
 
 Baveno VIII calculator fixes (id baveno8; SPEC.md B3.19, B8.3 and B9 updated). Source: Baveno VIII (J Hepatol 2026;85:993-1018) statements 1.6, 1.14, 1.16, 3.2d and Fig. 2.
