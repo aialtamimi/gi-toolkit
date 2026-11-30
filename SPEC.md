@@ -578,7 +578,7 @@ Result text if met: "Meets King's College criteria: poor prognosis without trans
 
 Source: [Baveno VIII Faculty. Baveno VIII - Advancing consensus in portal hypertension. J Hepatol 2026;85:993-1018 (PMID 42624290)](https://pubmed.ncbi.nlm.nih.gov/42624290/). The old id baveno7 (the previous Baveno calculator) opens this calculator, so saved links, favorites and recent items keep working.
 
-Statements 1.6, 1.14, 1.16, 3.2d and Fig. 2. Use line: "Liver stiffness (VCTE), etiology, and optionally platelets and spleen stiffness. For compensated patients only (no current or past ascites, variceal bleeding or overt hepatic encephalopathy)."
+Statements 1.3, 1.5, 1.6, 1.14, 1.16, 1.19, 1.21, 3.2d, 3.19, 8.44, 8.48 and Figs. 1, 2 and 4. Use line: "Liver stiffness (VCTE), etiology, and optionally platelets and spleen stiffness. For compensated patients only (no current or past ascites, variceal bleeding or overt hepatic encephalopathy)."
 
 Inputs: liver stiffness LSM (VCTE, kPa); etiology (viral, alcohol, MASLD, other); BMI (kg/m², 10 to 80; shown and required only when etiology = MASLD; obese = BMI 30 or more); platelets (×10⁹/L, optional); spleen stiffness SSM (100 Hz VCTE, kPa, optional); three tick boxes: "Varices on endoscopy (esophageal or gastric)", "Portosystemic collaterals on imaging (CT, MRI or ultrasound)", "Splenomegaly on imaging"; eligible for carvedilol or a non-selective beta-blocker (yes or no, optional). The former inputs "BMI 30 or more" (tick box, id obese) and "Clinical or imaging signs of portal hypertension" (tick box, id signs) are removed; values for those ids are ignored.
 
@@ -588,37 +588,46 @@ ANTICIPATE models (statements 1.14 and 1.16a), calculated when platelets are ent
 | --- | --- | --- |
 | Viral, alcohol, or MASLD with BMI <30 | ANTICIPATE | −6.3320165 + 3.1001014 × ln(LSM) − 0.020481545 × platelets; platelets above 150 entered as 150 |
 | MASLD with BMI ≥30 | ANTICIPATE-NASH | −3.9529402 + 2.2835809 × ln(LSM) − 0.033777725 × BMI − 0.014490895 × platelets (no platelet cap) |
-| Other | None | "ANTICIPATE is not validated for other etiologies; NICER (needs SSM) is not built in." |
+| Other (0.17.0) | ANTICIPATE | Same as the first row (platelets above 150 entered as 150); 75% or more gives the band "CSPH probable" (below), not "CSPH ruled in" |
 
 Whenever the probability is calculated: "ANTICIPATE probability of CSPH: X% (75% or more rules in CSPH)." (or "ANTICIPATE-NASH probability of CSPH: X% (75% or more rules in CSPH)."). Sources: [Abraldes JG et al. Hepatology 2016;64:2173-2184 (PMID 27639071)](https://pubmed.ncbi.nlm.nih.gov/27639071/); [Pons M et al. Am J Gastroenterol 2021;116:723-732 (PMID 33982942)](https://pubmed.ncbi.nlm.nih.gov/33982942/).
 
+Other etiology (0.17.0, clinical owner decision, replacing the 0.16.0 line "ANTICIPATE is not validated for other etiologies; NICER (needs SSM) is not built in."): statement 1.16 reads "In patients with cACLD, the following criteria are recommended to establish the diagnosis of CSPH, while considering their individual limitations: a. Estimated probability of CSPH ≥75% by ANTICIPATE/ANTICIPATE-NASH (LoE 1; strong recommendation) or NICER ...". 1.16a has no etiology limit; only 1.16b (LSM ≥25 kPa) is limited to virus, alcohol and non-obese MASLD. The caution for other etiologies comes from Fig. 1 (only NICER and SSM are listed as etiology-agnostic) and research agenda RA1.2 (rare etiologies), so ANTICIPATE ≥75% in other etiology gives "CSPH probable", not "CSPH ruled in".
+
 | Part | Rule | Shown |
 | --- | --- | --- |
-| cACLD | LSM <10 kPa | "cACLD ruled out; negligible 3-year risk of decompensation." |
+| cACLD ruled out (band, level low) | LSM <10 kPa and none of: varices, collaterals, splenomegaly, SSM >40 kPa (statements 1.3, 1.5) | cACLD section: "cACLD ruled out; negligible 3-year risk of decompensation." CSPH section line: "The CSPH rules for cACLD do not apply; repeat non-invasive tests according to the etiology." No CSPH ruled-out, indeterminate or ruled-in result, no ANTICIPATE, no screening-endoscopy section, no action line. Platelets under 150 alone do not change this |
+| Suspect vascular liver disease (band, level high) | LSM <10 kPa and any of: varices, collaterals, splenomegaly, SSM >40 kPa (statements 1.6, 8.44) | cACLD section: "LSM <10 kPa, but signs of portal hypertension are present: the negligible-risk rule does not apply." CSPH section: "LSM <10 kPa with signs of portal hypertension (varices, collaterals, splenomegaly or SSM >40 kPa): suspect vascular liver disease (portosinusoidal vascular disorder, PSVD)." and "The CSPH rules for cACLD do not apply." Screening-endoscopy section only: "Suspected PSVD: the LSM-based endoscopy criteria do not apply; refer to an expert centre in vascular liver disease." (statement 8.48, Fig. 4). No ANTICIPATE, no action line |
 | cACLD | LSM 10–15 kPa | "Suggestive of cACLD." |
 | cACLD | LSM >15 kPa | "Highly suggestive of cACLD." |
 | cACLD | LSM ≥10 kPa | "Repeat fasting LSM to confirm." |
-| Suspect vascular liver disease (band, level high) | LSM <10 kPa and any of the three tick boxes (varices, collaterals, splenomegaly) ticked (statement 1.6) | "LSM <10 kPa with clinical or imaging signs of portal hypertension: suspect vascular liver disease (portosinusoidal vascular disorder, PSVD)." and "The CSPH rules for cACLD do not apply." No treatment line and no ANTICIPATE |
-| CSPH ruled in | Any of: LSM ≥25 kPa with viral, alcohol, or MASLD with BMI <30 (statement 1.16b; unchanged); ANTICIPATE or ANTICIPATE-NASH ≥75%; SSM >55 kPa (any etiology); varices on endoscopy or portosystemic collaterals on imaging with LSM ≥10 kPa (Fig. 2, statement 3.2d; even if the rule-out is met); and not discordant | "CSPH ruled in." |
-| CSPH ruled out | LSM ≤15 kPa and platelets ≥150, and no rule-in criterion | "CSPH ruled out; repeat LSM in 12 months." |
-| Discordant results | LSM ≤15 kPa and platelets ≥150, together with ANTICIPATE ≥75% or SSM >55 kPa, with no varices and no collaterals | "Discordant results: rule-out (LSM 15 or less and platelets 150 or more) and a rule-in criterion both met. Consider HVPG or specialist review." No CSPH conclusion and no treatment line |
-| CSPH indeterminate | None of the above | "CSPH indeterminate: repeat non-invasive tests in 12 months or add SSM." |
-| ANTICIPATE | Probability calculated (above) | "ANTICIPATE probability of CSPH: X% (75% or more rules in CSPH)." or "ANTICIPATE-NASH probability of CSPH: X% (75% or more rules in CSPH)." |
-| Varices or collaterals | Varices or collaterals ticked, LSM ≥10 kPa | "Varices and collaterals are generally signs of CSPH but may persist after the etiology is cured or controlled despite resolution of CSPH." Splenomegaly alone does not rule in CSPH |
-| Other etiology | Other, LSM ≥25 kPa | "LSM 25 kPa or more suggests CSPH, but this rule is validated only in viral, alcohol and non-obese MASLD; confirm with SSM or HVPG." |
-| Other etiology | Other, LSM ≥10 kPa | "ANTICIPATE is not validated for other etiologies; NICER (needs SSM) is not built in." |
+| CSPH ruled in (level high) | LSM ≥10 kPa and any of: LSM ≥25 kPa with viral, alcohol, or MASLD with BMI <30 (statement 1.16b); ANTICIPATE or ANTICIPATE-NASH ≥75% (viral, alcohol, MASLD); SSM >55 kPa, strictly above (statement 1.16c; 55.0 does not); varices on endoscopy or portosystemic collaterals on imaging (Fig. 2, statement 3.2d; even if the rule-out is met); and not discordant | "CSPH ruled in." |
+| CSPH probable (level high) | Other etiology, LSM ≥10 kPa, ANTICIPATE ≥75%, and no other rule-in criterion (SSM >55 kPa, varices, collaterals) | The ANTICIPATE probability line, then "Statement 1.16a has no etiology limit, but ANTICIPATE was built mainly in viral and alcohol cACLD; confirm with SSM >55 kPa, collaterals on imaging or varices on endoscopy where possible." The LSM 25 kPa other-etiology line is not shown in this band |
+| CSPH ruled out (level low) | LSM ≥10 kPa, LSM ≤15 kPa and platelets ≥150, and no rule-in criterion | "CSPH ruled out; repeat LSM in 12 months." |
+| Discordant results (level intermediate) | LSM ≤15 kPa and platelets ≥150, together with ANTICIPATE ≥75% or SSM >55 kPa, with no varices and no collaterals | "Discordant results: rule-out (LSM 15 or less and platelets 150 or more) and a rule-in criterion both met. Consider HVPG or specialist review." No CSPH conclusion and no action line |
+| CSPH indeterminate (level intermediate) | LSM ≥10 kPa and none of the above | "CSPH indeterminate: repeat non-invasive tests in 12 months or add SSM." |
+| ANTICIPATE | Probability calculated (LSM ≥10 kPa, platelets entered; every etiology) | "ANTICIPATE probability of CSPH: X% (75% or more rules in CSPH)." or "ANTICIPATE-NASH probability of CSPH: X% (75% or more rules in CSPH)." |
+| Other etiology | Other, LSM ≥10 kPa, platelets missing | "Enter platelets to calculate ANTICIPATE." |
+| Other etiology | Other, LSM ≥25 kPa, band not "CSPH probable" | "LSM 25 kPa or more suggests CSPH, but this rule is validated only in viral, alcohol and non-obese MASLD; confirm with SSM or HVPG." |
 | Obese MASLD | MASLD with BMI ≥30, LSM ≥10 kPa | "Obese MASLD (BMI 30 or more): the LSM 25 kPa rule does not apply; ANTICIPATE-NASH is used instead." followed by "Enter platelets to calculate it." when platelets are missing |
-| Treatment | CSPH ruled in | "Start a non-selective beta-blocker, preferably carvedilol." |
-| Screening endoscopy | Always | "Screening endoscopy only if not eligible for carvedilol or a non-selective beta-blocker; patients on these drugs do not need screening endoscopy." |
-| Screening endoscopy | LSM <20 kPa and platelets ≥150 (Baveno VI criteria), or SSM <40 kPa | "If not eligible: screening endoscopy can be avoided (LSM <20 kPa and platelets ≥150, Baveno VI criteria; or SSM <40 kPa)." |
-| Screening endoscopy | Eligible = no, and the line above does not apply | "Not eligible: screening endoscopy. No varices: repeat upper endoscopy in 2 years (active etiology) or 3 years (etiology removed or suppressed)." |
+| Varices or collaterals | Varices or collaterals ticked, LSM ≥10 kPa | "Varices and collaterals are generally signs of CSPH but may persist after the etiology is cured or controlled despite resolution of CSPH." |
+| Splenomegaly | Splenomegaly ticked, LSM ≥10 kPa | "Splenomegaly is a non-specific sign of portal hypertension and does not rule in CSPH." Does not change the band |
+| Action (CSPH ruled in) | Eligible for a beta-blocker, or not answered | "Start a non-selective beta-blocker, preferably carvedilol." |
+| Action (CSPH probable) | Eligible, or not answered | "Carvedilol is reasonable (preferred non-selective beta-blocker); confirm with SSM >55 kPa, collaterals on imaging or varices on endoscopy where possible." |
+| Action (CSPH ruled in or probable) | Not eligible (statements 1.19, 3.19), varices ticked | "Not eligible for a beta-blocker: large varices (esophageal or GOV1) need endoscopic band ligation." |
+| Action (CSPH ruled in or probable) | Not eligible, no varices, avoidance criteria met (LSM <20 kPa and platelets ≥150, or SSM <40 kPa; statement 1.19) | "Not eligible for a beta-blocker: screening endoscopy can be avoided (LSM <20 kPa and platelets ≥150, or SSM <40 kPa); repeat non-invasive tests in 12 months." |
+| Action (CSPH ruled in or probable) | Not eligible, no varices, avoidance criteria not met | "Not eligible for a beta-blocker: endoscopy to screen for varices; large varices (esophageal or GOV1) need endoscopic band ligation." |
+| Screening endoscopy | LSM ≥10 kPa, varices ticked | Only "Varices already found on endoscopy: screening endoscopy not needed.", plus "Not eligible for a beta-blocker: large varices (esophageal or GOV1) need endoscopic band ligation." when not eligible |
+| Screening endoscopy | LSM ≥10 kPa, no varices: always | "Screening endoscopy only if not eligible for carvedilol or a non-selective beta-blocker; patients on these drugs do not need screening endoscopy." |
+| Screening endoscopy | LSM ≥10 kPa, no varices, LSM <20 kPa and platelets ≥150 (Baveno VI criteria), or SSM <40 kPa | "If not eligible: screening endoscopy can be avoided (LSM <20 kPa and platelets ≥150, Baveno VI criteria; or SSM <40 kPa)." |
+| Screening endoscopy | LSM ≥10 kPa, no varices, eligible = no, and the line above does not apply | "Not eligible: screening endoscopy. No varices: repeat upper endoscopy in 2 years (active etiology) or 3 years (etiology removed or suppressed)." |
 | Rule of five | Always | "Rule of five: LSM 10, 15, 20, 25 kPa = progressively higher risk of decompensation and liver-related death." plus the highest of 10, 15, 20, 25 kPa reached ("This LSM: ≥15 kPa"), or "This LSM: below 10 kPa" |
 
-Order of lines in the CSPH section: the band line, the ANTICIPATE line, the obese MASLD line, the other-etiology lines, the varices and collaterals line. With LSM <10 kPa and no tick box ticked, the CSPH rules apply as before (rule-out, SSM >55 kPa).
+Order of lines in the CSPH section: the band line (not in "CSPH probable"), the ANTICIPATE line, the "CSPH probable" line, the obese MASLD line, the other-etiology lines, the varices and collaterals line, the splenomegaly line.
 
-Band: CSPH ruled in (high), CSPH ruled out (low), CSPH indeterminate (intermediate), Discordant results (intermediate) or Suspect vascular liver disease (high). Display: "LSM X kPa: [cACLD text]" and the band. Breakdown rows: CSPH ruled in by LSM ≥25 kPa; "ANTICIPATE (or ANTICIPATE-NASH) probability 75% or more" ("79%: Yes", "71%: No", "Needs platelets" or "Not applicable"); CSPH ruled in by SSM >55 kPa; "Varices on endoscopy"; "Portosystemic collaterals on imaging"; CSPH ruled out; screening endoscopy avoidable. The copy text adds the probability when it is calculated, for example "; ANTICIPATE 79%". Rounding line: "Rules applied to the values as entered. ANTICIPATE probability shown as a whole percent; the 75% cut-off is applied to the unrounded value."
+Band: cACLD ruled out (low), Suspect vascular liver disease (high), CSPH ruled in (high), CSPH probable (high), CSPH ruled out (low), CSPH indeterminate (intermediate) or Discordant results (intermediate). Display: "LSM X kPa: [cACLD text]" and the band; with "Suspect vascular liver disease" the cACLD text is replaced by "signs of portal hypertension" (display and copy text). Breakdown rows: CSPH ruled in by LSM ≥25 kPa; "ANTICIPATE (or ANTICIPATE-NASH) probability 75% or more" ("79%: Yes", "71%: No", "Needs platelets" or "Not applicable"); CSPH ruled in by SSM >55 kPa; "Varices on endoscopy"; "Portosystemic collaterals on imaging"; CSPH ruled out ("Not applicable" below 10 kPa); screening endoscopy avoidable. The copy text adds the probability when it is calculated, for example "; ANTICIPATE 79%". Rounding line: "Rules applied to the values as entered. ANTICIPATE probability shown as a whole percent; the 75% cut-off is applied to the unrounded value."
 
-Notes always shown: "Repeat non-invasive tests every 12 months in cACLD; the most recent value guides decisions." and "Stages of cirrhosis (Baveno VIII): compensated without or with CSPH; decompensated (overt ascites, variceal bleeding, overt HE grade 2 or more); further decompensation; recompensation (etiology cured, controlled or suppressed; no ascites off diuretics; no overt HE off prophylaxis; no variceal rebleeding; for 6 months or more; Child-Pugh A5/A6)."
+Notes always shown: "Repeat non-invasive tests every 12 months in cACLD; the most recent value guides decisions.", "Stages of cirrhosis (Baveno VIII): compensated without or with CSPH; decompensated (overt ascites, variceal bleeding, overt HE grade 2 or more); further decompensation; recompensation (etiology cured, controlled or suppressed; no ascites off diuretics; no overt HE off prophylaxis; no variceal rebleeding; for 6 months or more; Child-Pugh A5/A6)." and "With HCC and macrovascular invasion, non-invasive tests for CSPH may not apply." (statement 1.21).
 
 ### B3.20 FibroScan (VCTE) interpretation (id: fibroscan)
 
@@ -2398,7 +2407,7 @@ Every result below was computed with an independent reference implementation of 
 | Baveno VIII | LSM 18 kPa, platelets 160, SSM 35 kPa, any etiology | CSPH indeterminate; screening endoscopy can be avoided if not eligible for a non-selective beta-blocker |
 | Baveno VIII | LSM 27 kPa, MASLD, BMI 25 | CSPH ruled in |
 | Baveno VIII | LSM 27 kPa, other etiology, no platelets or SSM | CSPH indeterminate, with the other-etiology line |
-| Baveno VIII | LSM 9.9 kPa, platelets 200 | cACLD ruled out; CSPH ruled out |
+| Baveno VIII | LSM 9.9 kPa, platelets 200 | Band "cACLD ruled out" (no CSPH result) |
 | Baveno VIII | LSM 15 kPa, platelets 150 | CSPH ruled out; LSM 15.1 kPa, platelets 150: indeterminate |
 | Baveno VIII | LSM 12 kPa, platelets 160, SSM 56 kPa | Discordant results (no CSPH conclusion, no treatment line); SSM 55 kPa: ruled out |
 | Baveno VIII | LSM 19.9 kPa, platelets 150, not eligible | Screening endoscopy can be avoided; LSM 20 kPa, platelets 150, not eligible: screening endoscopy |
@@ -2410,11 +2419,25 @@ Every result below was computed with an independent reference implementation of 
 | Baveno VIII | MASLD, BMI 35, LSM 25 kPa, platelets 100 | ANTICIPATE-NASH 68%; CSPH indeterminate |
 | Baveno VIII | MASLD, BMI 32, LSM 25 kPa, platelets 80 | ANTICIPATE-NASH 76%; CSPH ruled in |
 | Baveno VIII | MASLD, BMI 28, LSM 25 kPa, platelets 100 | ANTICIPATE 83%; CSPH ruled in |
-| Baveno VIII | Other, LSM 25 kPa, platelets 80 | No model; CSPH indeterminate; other-etiology line shown |
+| Baveno VIII | Other, LSM 25 kPa, platelets 80 | ANTICIPATE 88%; CSPH probable |
 | Baveno VIII | Alcohol, LSM 14 kPa, platelets 160, varices ticked | CSPH ruled in (not discordant); varices and collaterals line shown |
 | Baveno VIII | Viral, LSM 12 kPa, collaterals ticked | CSPH ruled in |
 | Baveno VIII | LSM 8 kPa, splenomegaly ticked | Suspect vascular liver disease; no treatment line |
 | Baveno VIII | LSM 8 kPa, varices ticked | Suspect vascular liver disease (not CSPH ruled in) |
+| Baveno VIII | Viral, LSM 8 kPa | cACLD ruled out; no screening-endoscopy section; no action (also with platelets 200 or 120) |
+| Baveno VIII | Viral, LSM 8 kPa, SSM 60 or 45 kPa | Suspect vascular liver disease; no action; SSM 38 kPa: cACLD ruled out |
+| Baveno VIII | Other, LSM 8 kPa, splenomegaly | Suspect vascular liver disease; negligible-risk line replaced; PSVD endoscopy line |
+| Baveno VIII | Other, LSM 25 kPa, platelets 105, splenomegaly | CSPH probable; ANTICIPATE 82%; action "Carvedilol is reasonable ..."; splenomegaly line; no LSM 25 kPa other-etiology line |
+| Baveno VIII | Other, LSM 25 kPa, platelets 130 | CSPH indeterminate; ANTICIPATE 73% |
+| Baveno VIII | Other, LSM 25 kPa, platelets 105, collaterals | CSPH ruled in; carvedilol action |
+| Baveno VIII | Other, LSM 30 kPa, no platelets | CSPH indeterminate; "Enter platelets to calculate ANTICIPATE." |
+| Baveno VIII | Viral, LSM 20 kPa, platelets 80, not eligible | CSPH ruled in; action: endoscopy to screen for varices and band-ligation line |
+| Baveno VIII | Viral, LSM 30 kPa, varices, not eligible | CSPH ruled in; action: band-ligation line; endoscopy section: "Varices already found" and the band-ligation line |
+| Baveno VIII | Viral, LSM 14 kPa, platelets 160, varices | CSPH ruled in; endoscopy section "Varices already found", not "can be avoided" |
+| Baveno VIII | Viral, LSM 18 kPa, platelets 160, SSM 60 kPa, not eligible | CSPH ruled in; action: "screening endoscopy can be avoided" line; no conflicting lines |
+| Baveno VIII | Viral, LSM 18 kPa, platelets 160, SSM 55 kPa | CSPH indeterminate (SSM must be above 55) |
+| Baveno VIII | Viral, LSM 18 kPa, platelets 160, splenomegaly | CSPH indeterminate; splenomegaly line |
+| Baveno VIII | Viral, LSM 14 kPa, platelets 160, SSM 60 kPa | Discordant results (unchanged) |
 | Baveno VIII | LSM 15 kPa, platelets 150, SSM 60 kPa | Discordant results (unchanged) |
 | Old id baveno7 | Link #/calc/baveno7 | Opens the Baveno VIII calculator |
 
